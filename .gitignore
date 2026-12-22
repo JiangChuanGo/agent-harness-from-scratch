@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local workspace data
+.workbuddy-ai/
+
+# System files
+.DS_Store
