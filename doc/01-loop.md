@@ -1,13 +1,13 @@
 # 第 1 步：从一个计数器理解 Agent Loop
 
-> 这是第 1 课的记录，对应初始提交 `2eff8e0`。后续课程会继续修改 `src/loop.py`；运行 `git show 2eff8e0:src/loop.py` 可以查看本课当时的完整代码。下面的运行命令和输出也对应当时的版本。
+本课完整示例在 [`src/lessons/lesson_01_loop/loop.py`](../src/lessons/lesson_01_loop/loop.py)。
 
 任务：从 0 数到 3。先猜一下：需要做几次加法？需要问几次模型？
 
 在项目根目录运行（只需要 Python 3，无第三方依赖）：
 
 ```bash
-python3 src/loop.py
+python3 -m src.lessons.lesson_01_loop.loop
 ```
 
 ## 先看最普通的循环
@@ -22,7 +22,7 @@ while count < 3:
 
 这里，循环自己知道目标是什么，也知道怎么做。现在换个要求：让一个单独的函数决定下一步，循环只负责执行它给出的动作。这样，换一种决策方式时，执行逻辑可以不动。
 
-## 打开 `src/loop.py`，沿着一轮执行读代码
+## 打开 `src/lessons/lesson_01_loop/loop.py`，沿着一轮执行读代码
 
 1. `run()` 持有当前状态 `count`。初始值是 0。
 2. `mock_model(count, target)` 用一条规则模拟模型。它只返回动作名，不做加法。
@@ -48,8 +48,8 @@ while count < 3:
 不用修改源文件，在项目根目录分别运行：
 
 ```bash
-python3 -c 'from src.loop import run; print(run(target=3, max_steps=3))'
-python3 -c 'from src.loop import run; print(run(target=3, max_steps=4))'
+python3 -c 'from src.lessons.lesson_01_loop.loop import run; print(run(target=3, max_steps=3))'
+python3 -c 'from src.lessons.lesson_01_loop.loop import run; print(run(target=3, max_steps=4))'
 ```
 
 第一条命令会触发 `RuntimeError`，第二条返回 3。这里的轮数限制统计的是决策次数，不是加法次数。限制的用处是：即使模型一直不说 `done`，程序也能停下来。
@@ -57,3 +57,10 @@ python3 -c 'from src.loop import run; print(run(target=3, max_steps=4))'
 ## 留给你的改动
 
 保持 `run()` 不变，尝试把 `mock_model()` 改成在计数为 2 时提前返回 `done`。当 `target=3` 时，程序会返回什么？这能帮你区分两件事：模型说自己完成了，以及程序验证目标确实达成了。
+
+- 练习起点：[`src/exercises/lesson_01_loop/starter/loop.py`](../src/exercises/lesson_01_loop/starter/loop.py)
+- 参考答案：[`src/exercises/lesson_01_loop/solution/loop.py`](../src/exercises/lesson_01_loop/solution/loop.py)
+- 运行参考答案：`python3 -m src.exercises.lesson_01_loop.solution.loop`
+- 运行测试：`python3 -m unittest src.exercises.lesson_01_loop.test_solution`
+
+参考答案会返回 2。模型可以在没有达到目标时返回 `done`，所以 harness 需要区分「模型说完成」和「目标真的达成」。

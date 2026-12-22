@@ -1,9 +1,6 @@
 """第 2 步：模型选择工具，harness 查找并执行。"""
 
-if __package__:
-    from .tools import TOOLS
-else:
-    from tools import TOOLS
+from .tools import TOOLS
 
 
 def mock_model(count: int, target: int) -> dict:

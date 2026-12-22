@@ -2,19 +2,13 @@
 
 第 1 课里，`run()` 自己写死了 `count += 1`。这一课把加法从循环里移出去：模型只给出**工具名和参数**，harness 负责查找并执行工具。
 
-在项目根目录运行：
+本课完整示例在 [`src/lessons/lesson_02_tools/`](../src/lessons/lesson_02_tools/)。在项目根目录运行：
 
 ```bash
-python3 src/loop.py
+python3 -m src.lessons.lesson_02_tools.loop
 ```
 
-也可以用模块方式运行：
-
-```bash
-python3 -m src.loop
-```
-
-两种方式都会输出：
+输出：
 
 ```text
 第 1 轮：count=0 → add_one({'amount': 1})
@@ -24,7 +18,7 @@ python3 -m src.loop
 最终结果：3
 ```
 
-## 1. 工具定义在 `src/tools.py`
+## 1. 工具定义在 `src/lessons/lesson_02_tools/tools.py`
 
 ```python
 def add_one(count: int, amount: int = 1) -> int:
@@ -43,7 +37,7 @@ TOOLS = {
 
 ## 2. 模型现在返回一个动作
 
-`src/loop.py` 中的 `mock_model()` 不再只返回 `"add_one"` 这样的字符串，而是返回：
+`src/lessons/lesson_02_tools/loop.py` 中的 `mock_model()` 不再只返回 `"add_one"` 这样的字符串，而是返回：
 
 ```python
 {"tool": "add_one", "arguments": {"amount": 1}}
@@ -81,12 +75,26 @@ TOOLS = {
 
 ## 5. 试一试
 
-打开 `src/tools.py`，增加一个 `add_two(count: int) -> int` 工具并登记为 `"add_two"`。再修改 `mock_model()`：当 `count == 0` 时调用 `add_two`，之后调用 `add_one`，直到计数为 3。运行后观察日志里的工具名是否变化，以及总共用了几轮。
+增加一个 `add_two(count: int) -> int` 工具并登记为 `"add_two"`。再修改 `mock_model()`：根据距离目标的剩余值选择工具，让目标为 0 到 4 时都能准确停在目标上。
+
+- 练习起点：[`src/exercises/lesson_02_tools/starter/`](../src/exercises/lesson_02_tools/starter/)
+- 参考答案：[`src/exercises/lesson_02_tools/solution/`](../src/exercises/lesson_02_tools/solution/)
+- 运行参考答案：`python3 -m src.exercises.lesson_02_tools.solution.loop`
+- 运行测试：`python3 -m unittest src.exercises.lesson_02_tools.test_solution`
+
+参考答案使用 `add_two` 后，默认目标的输出是：
+
+```text
+第 1 轮：count=0 → add_two({})
+第 2 轮：count=2 → add_one({'amount': 1})
+第 3 轮：count=3 → done({})
+最终结果：3
+```
 
 再试一个失败路径。在项目根目录运行：
 
 ```bash
-python3 -c 'from src import loop; loop.mock_model = lambda count, target: {"tool": "divide", "arguments": {}}; loop.run(1)'
+python3 -c 'from src.lessons.lesson_02_tools import loop; loop.mock_model = lambda count, target: {"tool": "divide", "arguments": {}}; loop.run(1)'
 ```
 
 程序会报 `未知工具：divide`。目前出错会让整个程序停下；等后面引入消息历史，模型就能看到工具返回的结果或错误，并决定下一步怎么修正。
