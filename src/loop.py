@@ -1,24 +1,41 @@
-"""第 1 步：用一个计数器观察 Agent 循环。"""
+"""第 2 步：模型选择工具，harness 查找并执行。"""
+
+if __package__:
+    from .tools import TOOLS
+else:
+    from tools import TOOLS
 
 
-def mock_model(count: int, target: int) -> str:
-    """用一条规则模拟模型：只决定下一步，不修改状态。"""
-    return "add_one" if count < target else "done"
+def mock_model(count: int, target: int) -> dict:
+    """模拟模型：返回要调用的工具及参数，不直接修改计数。"""
+    if count < target:
+        return {"tool": "add_one", "arguments": {"amount": 1}}
+    return {"tool": "done", "arguments": {}}
+
+
+def execute_tool(name: str, count: int, arguments: dict[str, int]) -> int:
+    """按名字查找工具，校验并执行，返回新的计数。"""
+    tool = TOOLS.get(name)
+    if tool is None:
+        raise ValueError(f"未知工具：{name}")
+    try:
+        return tool(count, **arguments)
+    except TypeError as exc:
+        raise ValueError(f"工具 {name} 的参数不合法：{arguments}") from exc
 
 
 def run(target: int, max_steps: int = 10) -> int:
     count = 0
     for step in range(1, max_steps + 1):
         action = mock_model(count, target)
-        print(f"第 {step} 轮：count={count} → {action}")
+        name = action["tool"]
+        arguments = action["arguments"]
+        print(f"第 {step} 轮：count={count} → {name}({arguments})")
 
-        if action == "done":
+        if name == "done":
             return count
-        if action != "add_one":
-            raise ValueError(f"未知动作：{action}")
 
-        # 由 harness 执行动作，下一轮模型会看到新的 count。
-        count += 1
+        count = execute_tool(name, count, arguments)
 
     raise RuntimeError(f"已用完 {max_steps} 轮，尚未收到 done（count={count}）")
 
