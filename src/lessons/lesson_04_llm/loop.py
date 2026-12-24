@@ -49,7 +49,7 @@ def run(target: int, max_steps: int = 10) -> tuple[int, list[Message]]:
             return count, messages
 
         count = execute_tool(action, count, {"amount": 1})
-        messages.append({"role": "tool", "content": str(count)})
+        messages.append({"role": "user", "content": f"工具结果：count={count}"})
 
     raise RuntimeError(f"已用完 {max_steps} 轮，尚未收到 done（count={count}）")
 

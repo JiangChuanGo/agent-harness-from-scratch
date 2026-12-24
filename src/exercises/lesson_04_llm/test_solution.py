@@ -38,9 +38,14 @@ class Lesson04SolutionTest(unittest.TestCase):
                 result, messages = loop.run(target=3)
 
         self.assertEqual(result, 3)
+        self.assertTrue(all(message["role"] != "tool" for message in messages))
         self.assertEqual(
-            [message["content"] for message in messages if message["role"] == "tool"],
-            ["1", "2", "3"],
+            [
+                message["content"]
+                for message in messages
+                if message["role"] == "user" and message["content"].startswith("工具结果：")
+            ],
+            ["工具结果：count=1", "工具结果：count=2", "工具结果：count=3"],
         )
 
     def test_invalid_response_is_recorded_and_retried(self) -> None:
@@ -58,8 +63,12 @@ class Lesson04SolutionTest(unittest.TestCase):
         ]
         self.assertEqual(len(corrections), 1)
         self.assertEqual(
-            [message["content"] for message in messages if message["role"] == "tool"],
-            ["1", "2", "3"],
+            [
+                message["content"]
+                for message in messages
+                if message["role"] == "user" and message["content"].startswith("工具结果：")
+            ],
+            ["工具结果：count=1", "工具结果：count=2", "工具结果：count=3"],
         )
 
     def test_invalid_responses_respect_max_steps(self) -> None:

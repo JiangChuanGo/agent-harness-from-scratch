@@ -46,13 +46,15 @@ python3 -m src.lessons.lesson_04_llm.loop
 system: 你是一个计数器 Agent。阅读消息历史中的目标和最近一次工具结果。如果还没有达到目标，只回复 add_one；如果已经达到目标，只回复 done。不要输出解释、标点或代码块。
 user: 3
 assistant: add_one
-tool: 1
+user: 工具结果：count=1
 assistant: add_one
-tool: 2
+user: 工具结果：count=2
 assistant: add_one
-tool: 3
+user: 工具结果：count=3
 assistant: done
 ```
+
+这里工具结果用的是普通 `user` 消息，而不是 `role: "tool"`。原因是真实 Chat Completions API 对 `role: "tool"` 有严格的协议要求：它必须携带 `tool_call_id`，并且前面要有一条包含 `tool_calls` 的 `assistant` 消息。第 4 课还没有引入原生 Tool Calling，直接发送 `role: "tool"` 会被服务端以 422 拒绝。等第 5 课接入原生 Tool Calling 后，才会使用正式的 `tool` 消息和 `tool_call_id`。
 
 ## 2. `client.py` 做了什么
 
@@ -83,6 +85,12 @@ def parse_action(text: str) -> str:
 ```python
 raw = call_model(messages)
 action = parse_action(raw)
+```
+
+执行工具后追加的是：
+
+```python
+messages.append({"role": "user", "content": f"工具结果：count={count}"})
 ```
 
 这一课模型仍然用**纯文本**回复动作。等下一课引入原生 Tool Calling，模型会直接返回结构化的工具调用，不再需要靠提示词约定动作词。
