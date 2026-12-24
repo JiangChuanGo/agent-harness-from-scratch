@@ -1,13 +1,13 @@
-# 第 7 步：用 Memory 保存状态与断点恢复
+# 第 7 步：用 Memory 让 Agent 拥有长期记忆
 
-前 6 课里，`count` 和 `messages` 只存在于当前 Python 进程的内存中。程序一旦退出或中途异常，进度就全部丢失；即使进程没退出，`max_steps` 用完后也只能重新从 `count=0` 开始。
+第 6 课的上下文工程解决的是“每次发给模型多少历史”：完整消息历史还在，但超出预算的部分不会发给模型。消息历史仍然是**短期记忆**，进程结束后就消失了。
 
-第 6 课的上下文工程解决的是“每次发给模型多少历史”，而这一课的 **Memory** 解决的是“如何把 Agent 状态保存到磁盘，下次接着跑”：
+这一课的 **Memory** 解决的是“如何让 Agent 拥有长期记忆”：
 
-- 把 `target`、`count`、`messages` 写入一个 JSON 状态文件；
-- 启动时如果状态文件存在，就加载状态并继续执行；
-- 每完成一轮工具调用后保存检查点，保证状态始终落在完整消息组边界上；
-- 支持 `reset=True` 重新开始，以及目标不一致时拒绝恢复。
+- 把用户的名字、偏好等值得长期保留的信息保存到 JSON 记忆文件；
+- 模型通过 `remember` 工具主动写入记忆；
+- harness 在每轮调用模型前，把长期记忆注入 system prompt；
+- 下次启动时自动加载记忆，即使是一次全新的对话也能用上之前记住的信息。
 
 本课完整示例在 [`src/lessons/lesson_07_memory/`](../src/lessons/lesson_07_memory/)。
 
@@ -27,95 +27,126 @@ export LLM_MODEL="deepseek-chat"
 python3 -m src.lessons.lesson_07_memory.loop
 ```
 
-演示使用临时目录里的状态文件，先只允许运行 2 轮，再从中断处恢复。输出类似：
+演示使用临时目录里的记忆文件，先进行一轮对话写入记忆，再开始一次全新对话读取记忆。输出类似（模型具体调用次数和回复内容可能不同）：
 
 ```text
-第一次运行（最多 2 轮）：
-第 1 轮：上下文 2/2 条，count=0 → add_one({'amount': 1})
-第 2 轮：上下文 4/4 条，count=1 → add_one({'amount': 1})
-运行中断：已用完 2 轮，尚未收到最终回复（count=2）
+第一次对话：写入长期记忆
+第 1 轮：上下文 2/2 条，长期记忆 0 条 → remember({"key": "用户名字", "value": "小明"})
+  -> 已记住：用户名字=小明
+第 1 轮：上下文 2/2 条，长期记忆 1 条 → remember({"key": "回答偏好", "value": "简洁"})
+  -> 已记住：回答偏好=简洁
+第 2 轮：上下文 5/5 条，长期记忆 2 条 → 最终回复：好的，我记住了。
+回答：好的，我记住了。
 
-从状态文件恢复：
-第 1 轮：上下文 6/6 条，count=2 → add_one({'amount': 1})
-第 2 轮：上下文 6/8 条，count=3 → add_one({'amount': 1})
-第 3 轮：上下文 6/10 条，count=4 → add_one({'amount': 1})
-第 4 轮：上下文 6/12 条，count=5 → 最终回复：完成，计数是 5。
-最终结果：5
-完整消息历史：13 条
-状态文件记录：target=5，count=5，messages=13 条
+第二次对话：从长期记忆读取
+第 1 轮：上下文 2/2 条，长期记忆 2 条 → 最终回复：你叫小明，回答偏好是简洁。
+回答：你叫小明，回答偏好是简洁。
+
+当前长期记忆：
+长期记忆：
+- 用户名字：小明
+- 回答偏好：简洁
 ```
 
-注意第二次 `run()` 的轮次从 1 重新计数：`max_steps` 限制的是**单次 `run()` 调用**的轮数，恢复运行时会使用新的步数预算。
+第二次对话的 `messages` 是全新的，只有 `system` 和新的 `user` 消息；但 harness 在调用模型前把长期记忆拼进了 `system` 消息，所以模型仍然知道用户叫小明、偏好简洁。
 
-## 2. 状态文件里存什么
+## 2. 短期记忆与长期记忆
 
-状态是一个普通 JSON 对象：
+- **短期记忆**：当前对话的 `messages`。它参与上下文裁剪，受 `max_context_messages` 预算限制。
+- **长期记忆**：独立于对话消息之外的键值存储，保存在 `memory.json` 中。它不占用消息历史预算，而是在每轮调用模型前被格式化并注入 `system` 消息。
+
+两者配合：
+
+1. 对话过程中，模型发现值得记住的信息，调用 `remember` 工具；
+2. harness 执行工具，把 `key: value` 写入 `MemoryStore` 并立即保存到文件；
+3. 下一轮调用模型前，`memory.render()` 生成“长期记忆”文本，追加到 `system` 消息；
+4. 下次运行程序时，`MemoryStore` 从文件加载记忆，新的对话也能使用这些信息。
+
+## 3. `tools.py`：给模型一个 `remember` 工具
+
+`TOOL_SCHEMAS` 只暴露一个工具：
 
 ```json
 {
-  "target": 5,
-  "count": 2,
-  "messages": [
-    {"role": "system", "content": "你是一个计数器 Agent。..."},
-    {"role": "user", "content": "目标：5"},
-    {"role": "assistant", "content": null, "tool_calls": [...]},
-    {"role": "tool", "tool_call_id": "call_001", "content": "1"}
-  ]
+  "type": "function",
+  "function": {
+    "name": "remember",
+    "description": "把用户的名字、偏好等值得长期记住的信息保存到长期记忆。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "key": {"type": "string", "description": "记忆的键，例如：用户名字、回答偏好。"},
+        "value": {"type": "string", "description": "要记住的内容。"}
+      },
+      "required": ["key", "value"]
+    }
+  }
 }
 ```
 
-三个字段各有用途：
+模型只负责决定“记什么”，真正写入哪里、如何持久化由 harness 控制。
 
-- `target`：记录这次任务的目标，恢复时用来检查调用方传入的目标是否一致；
-- `count`：Agent 当前状态，恢复后从这里继续累加；
-- `messages`：完整消息历史，恢复后继续追加，并由 `build_context()` 裁剪后发给模型。
+## 4. `memory.py`：`MemoryStore`
 
-## 3. `memory.py`：加载与保存
+`MemoryStore` 管理一个 `dict[str, str]`：
 
-`load_state(path)` 的规则：
+- `__init__(path=None)`：记录文件路径并调用 `load()`；`path=None` 时只保存在内存中；
+- `load()`：文件不存在时保持空字典；否则读取 JSON，并校验顶层是对象、键和值都是字符串；
+- `save()`：自动创建父目录，以 UTF-8 和 `ensure_ascii=False` 写入，先写 `.tmp` 再原子替换；
+- `remember(key, value)`：去除首尾空白，拒绝空 key 或空 value，更新后立即 `save()`；
+- `render()`：没有记忆返回空字符串，否则生成：
 
-1. 文件不存在时返回 `None`，表示这是一次全新运行；
-2. 文件存在但不是合法 JSON，抛出 `ValueError`；
-3. 顶层必须是 JSON 对象；
-4. `target` 和 `count` 必须是整数，且排除 `bool`（Python 里 `bool` 是 `int` 的子类）；
-5. `messages` 必须是列表，且每个元素都是对象；
-6. 返回只包含这三个字段的规范化字典。
+```text
+长期记忆：
+- 用户名字：小明
+- 回答偏好：简洁
+```
 
-`save_state(path, state)` 的规则：
+## 5. `context.py`：注入长期记忆
 
-1. 自动创建父目录；
-2. 使用 UTF-8 和 `ensure_ascii=False`，保证中文消息可读；
-3. 先写 `state.json.tmp`，再用 `replace()` 原子替换正式文件，避免写到一半时崩溃留下损坏文件。
+`build_context()` 仍然负责短期上下文的预算裁剪。新增的 `inject_memory()` 只做一件事：把长期记忆追加到 `system` 消息末尾，并且不修改原来的消息对象：
 
-## 4. `loop.py`：恢复与检查点
+```python
+def inject_memory(context: list[dict], memory_text: str) -> list[dict]:
+    if not memory_text:
+        return context
+    if not context or context[0]["role"] != "system":
+        raise ValueError("上下文的第一条必须是 system 消息")
 
-`run()` 新增两个参数：
+    system = dict(context[0])
+    system["content"] = f"{system.get('content', '')}\n\n{memory_text}".strip()
+    return [system, *context[1:]]
+```
+
+注意：长期记忆只注入**发给模型的 `context`**，不会写回 `messages`。这样消息历史里不会反复堆积同一份记忆。
+
+## 6. `loop.py`：带记忆的循环
+
+每一轮：
+
+1. `build_context(messages, max_context_messages)` 裁剪短期上下文；
+2. `inject_memory(context, memory.render())` 把长期记忆拼到 system 消息；
+3. 调用模型并追加 assistant 消息；
+4. 如果模型返回 `remember` 工具调用：
+   - 解析参数，调用 `memory.remember(key, value)`；
+   - 追加带 `tool_call_id` 的 `tool` 消息，内容为 `已记住：key=value`；
+   - 工具参数错误或未知工具不会让程序崩溃，而是把 `错误：...` 作为工具结果回传给模型；
+5. 没有 `tool_calls` 时返回最终回复和消息历史。
+
+`run()` 的签名：
 
 ```python
 def run(
-    target: int,
-    max_steps: int = 10,
+    user_message: str,
+    max_steps: int = 5,
     max_context_messages: int = 6,
     memory_path: str | Path | None = None,
-    reset: bool = False,
-) -> tuple[int, list[dict]]:
+) -> tuple[str, list[dict]]:
 ```
 
-启动逻辑：
+每次 `run()` 都会重新创建 `MemoryStore(memory_path)`，因此会从磁盘加载之前保存的长期记忆，但 `messages` 是全新的对话。
 
-- `memory_path is None` 或 `reset=True`：忽略已有文件，初始化 `count=0` 和新的 `messages`，并立刻保存一次初始状态；
-- 状态文件不存在：同样初始化全新状态；
-- 状态文件存在：校验 `state["target"] == target`，不一致直接抛出 `ValueError`，避免把两个不同目标的消息混在一起；一致则恢复 `count` 和 `messages`。
-
-检查点只在**完整消息组边界**保存：
-
-- 初始化完成后保存一次；
-- 每轮所有 `tool_calls` 都执行完、所有 `tool` 结果都追加完后保存；
-- 收到最终回复并追加 assistant 消息后保存。
-
-不要在 `assistant(tool_calls)` 刚追加、`tool` 结果还没写入时保存。否则如果此时进程崩溃，恢复出来的历史会缺少对应 `tool` 消息，下一轮发送给模型时违反 Tool Calling 协议。
-
-## 5. Agent 与 LLM 的交互时序
+## 7. Agent 与 LLM 的交互时序
 
 把本课放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
 
@@ -141,29 +172,36 @@ sequenceDiagram
             A->>A: 追加工具观察消息
         end
     end
-    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：保存状态，支持断点恢复
+    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：长期记忆与记忆注入
 ```
 
-> 本课对应图中的第 7 课版本：在每轮完整消息组追加完成后，把 `target`、`count`、`messages` 写入状态文件；恢复运行时从状态文件加载，再继续进入循环。
+> 本课对应图中的第 7 课版本：`A->>L` 之前，harness 先读取长期记忆并注入 system 消息；当模型调用 `remember` 工具时，`A->>T` 实际执行的是写入 `MemoryStore` 并持久化到 JSON 文件。
 
-## 6. 练习：实现 `load_state` 和 `save_state`
+## 8. 练习：实现 `MemoryStore`
 
-练习起点已经接好了 `loop.py`，只需要补全 `starter/memory.py` 中的两个函数：
+练习起点已经接好了 `loop.py`、`context.py` 和 `tools.py`，只需要补全 `starter/memory.py` 中的 `MemoryStore`：
 
-1. `load_state(path)`
-   - 文件不存在返回 `None`；
-   - JSON 解析失败、顶层不是对象、缺少字段或字段类型不对，抛出 `ValueError`；
-   - 返回 `{"target": ..., "count": ..., "messages": ...}`。
-2. `save_state(path, state)`
+1. `load()`
+   - `path` 为 `None` 或文件不存在时保持空字典；
+   - JSON 解析失败、顶层不是对象、值不是字符串时抛出 `ValueError`。
+2. `save()`
+   - `path` 为 `None` 时直接返回；
    - 自动创建父目录；
-   - 用 UTF-8 写入 JSON，保留中文可读；
+   - 以 UTF-8 写入 JSON，保留中文可读；
    - 建议先写临时文件再替换正式文件。
+3. `remember(key, value)`
+   - 去除 key 和 value 首尾空白；
+   - 空 key 或空 value 抛出 `ValueError`；
+   - 更新 `entries` 并调用 `save()`。
+4. `render()`
+   - 没有记忆时返回空字符串；
+   - 否则返回 `长期记忆：\n- key：value` 格式。
 
 - 练习起点：[`src/exercises/lesson_07_memory/starter/`](../src/exercises/lesson_07_memory/starter/)
 - 参考答案：[`src/exercises/lesson_07_memory/solution/`](../src/exercises/lesson_07_memory/solution/)
 - 运行参考答案：`python3 -m src.exercises.lesson_07_memory.solution.loop`
 - 运行测试：`python3 -m unittest src.exercises.lesson_07_memory.test_solution`
 
-测试完全离线：通过替换 `call_model` 并配合临时状态文件，验证缺失文件、保存与加载、非法状态校验、断点恢复、目标不一致和 `reset=True`，不需要真实 API Key。
+测试完全离线：通过替换 `call_model` 并配合临时记忆文件，验证内存模式、持久化与更新、空值校验、非法文件校验、记忆注入不修改原消息、跨对话记忆读取和工具错误处理，不需要真实 API Key。
 
-下一步：第 8 课（待补充）。
+下一步：第 8 课 Permission，控制 Agent 的执行权限。

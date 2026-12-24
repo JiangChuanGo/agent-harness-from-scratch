@@ -9,10 +9,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 from .solution import loop
-from .solution.memory import load_state, save_state
+from .solution.context import inject_memory
+from .solution.memory import MemoryStore
 
 
-def assistant_call(call_id: str) -> dict:
+def remember_call(call_id: str, key: str, value: str) -> dict:
     return {
         "role": "assistant",
         "content": None,
@@ -20,166 +21,155 @@ def assistant_call(call_id: str) -> dict:
             {
                 "id": call_id,
                 "type": "function",
-                "function": {"name": "add_one", "arguments": '{"amount": 1}'},
+                "function": {
+                    "name": "remember",
+                    "arguments": json.dumps({"key": key, "value": value}, ensure_ascii=False),
+                },
             }
         ],
     }
 
 
-def tool_result(call_id: str, value: str) -> dict:
-    return {"role": "tool", "tool_call_id": call_id, "content": value}
-
-
-HEAD = [
-    {"role": "system", "content": "system"},
-    {"role": "user", "content": "目标：3"},
-]
-
-
 class Lesson07SolutionTest(unittest.TestCase):
-    def test_load_missing_file_returns_none(self) -> None:
+    def test_memory_store_without_path_stays_in_memory(self) -> None:
+        store = MemoryStore()
+
+        self.assertEqual(len(store), 0)
+        self.assertEqual(store.render(), "")
+
+        store.remember("用户名字", "小明")
+
+        self.assertEqual(store.get("用户名字"), "小明")
+        self.assertEqual(len(store), 1)
+        self.assertEqual(store.render(), "长期记忆：\n- 用户名字：小明")
+
+    def test_remember_persists_and_updates(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertIsNone(load_state(Path(tmp) / "missing.json"))
+            path = Path(tmp) / "nested" / "memory.json"
+            store = MemoryStore(path)
 
-    def test_save_and_load_roundtrip(self) -> None:
-        state = {
-            "target": 3,
-            "count": 2,
-            "messages": [*HEAD, assistant_call("call_1"), tool_result("call_1", "1")],
-        }
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "nested" / "state.json"
+            store.remember(" 用户名字 ", " 小明 ")
+            store.remember("回答偏好", "简洁")
+            store.remember("用户名字", "小红")
 
-            save_state(path, state)
-
-            self.assertEqual(load_state(path), state)
+            reloaded = MemoryStore(path)
+            self.assertEqual(reloaded.entries, {"用户名字": "小红", "回答偏好": "简洁"})
             raw = path.read_text(encoding="utf-8")
-            self.assertIn("目标：3", raw)
-            self.assertNotIn("\\u76ee\\u6807", raw)
-            self.assertFalse((path.parent / "state.json.tmp").exists())
+            self.assertIn("小红", raw)
+            self.assertIn("回答偏好", raw)
+            self.assertFalse((path.parent / "memory.json.tmp").exists())
 
-    def test_load_rejects_invalid_state(self) -> None:
-        invalid_contents = {
-            "不是合法 JSON": "{not json",
-            "顶层不是对象": "[]",
-            "缺少 target": json.dumps({"count": 0, "messages": []}),
-            "target 是 bool": json.dumps({"target": True, "count": 0, "messages": []}),
-            "count 类型错误": json.dumps({"target": 3, "count": "0", "messages": []}),
-            "messages 不是列表": json.dumps({"target": 3, "count": 0, "messages": {}}),
-            "messages 元素不是对象": json.dumps(
-                {"target": 3, "count": 0, "messages": ["bad"]}
-            ),
-        }
+    def test_remember_rejects_empty_key_or_value(self) -> None:
+        store = MemoryStore()
+        for key, value in [("", "x"), ("k", "  "), ("  ", "v")]:
+            with self.subTest(key=key, value=value):
+                with self.assertRaises(ValueError):
+                    store.remember(key, value)
+        self.assertEqual(store.entries, {})
+
+    def test_load_missing_file_and_reject_invalid_content(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "state.json"
+            missing = Path(tmp) / "missing.json"
+            self.assertEqual(MemoryStore(missing).entries, {})
+
+            invalid_contents = {
+                "不是合法 JSON": "{not json",
+                "顶层不是对象": "[]",
+                "值是数字": json.dumps({"用户名字": 123}, ensure_ascii=False),
+                "值是对象": json.dumps({"用户名字": {"value": "小明"}}, ensure_ascii=False),
+            }
+            path = Path(tmp) / "memory.json"
             for name, content in invalid_contents.items():
                 with self.subTest(name=name):
                     path.write_text(content, encoding="utf-8")
                     with self.assertRaises(ValueError):
-                        load_state(path)
+                        MemoryStore(path)
 
-    def test_run_resumes_from_checkpoint(self) -> None:
+    def test_inject_memory_does_not_mutate_context(self) -> None:
+        context = [
+            {"role": "system", "content": "基础提示"},
+            {"role": "user", "content": "我叫什么？"},
+        ]
+
+        result = inject_memory(context, "长期记忆：\n- 用户名字：小明")
+
+        self.assertEqual(context[0]["content"], "基础提示")
+        self.assertEqual(
+            result[0]["content"],
+            "基础提示\n\n长期记忆：\n- 用户名字：小明",
+        )
+        self.assertEqual(result[1], context[1])
+        self.assertEqual(inject_memory(context, ""), context)
+
+    def test_run_writes_memory_and_injects_it_in_later_calls(self) -> None:
         contexts: list[list[dict]] = []
 
         def fake_model(messages, tools=None):
             contexts.append(messages)
-            last_tool = next(
-                (message for message in reversed(messages) if message["role"] == "tool"),
-                None,
-            )
-            count = int(last_tool["content"]) if last_tool else 0
-            if count >= 3:
-                return {"role": "assistant", "content": "完成，计数是 3。"}
-            return assistant_call(f"call_{len(contexts)}")
+            call_number = len(contexts)
+            if call_number == 1:
+                return remember_call("call_1", "用户名字", "小明")
+            if call_number == 2:
+                tool_message = messages[-1]
+                self.assertEqual(tool_message["role"], "tool")
+                self.assertEqual(tool_message["tool_call_id"], "call_1")
+                self.assertEqual(tool_message["content"], "已记住：用户名字=小明")
+                return {"role": "assistant", "content": "好的，我记住了。"}
+            return {"role": "assistant", "content": "你叫小明。"}
 
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "state.json"
+            path = Path(tmp) / "memory.json"
             with patch.object(loop, "call_model", side_effect=fake_model):
                 with redirect_stdout(io.StringIO()):
-                    with self.assertRaisesRegex(RuntimeError, "2 轮"):
-                        loop.run(
-                            target=3,
-                            max_steps=2,
-                            max_context_messages=4,
-                            memory_path=path,
-                            reset=True,
-                        )
-
-                    interrupted = load_state(path)
-                    self.assertEqual(interrupted["target"], 3)
-                    self.assertEqual(interrupted["count"], 2)
-                    self.assertEqual(len(interrupted["messages"]), 6)
-
-                    result, messages = loop.run(
-                        target=3,
-                        max_steps=10,
-                        max_context_messages=4,
+                    answer1, messages1 = loop.run(
+                        "请记住：我叫小明。",
+                        memory_path=path,
+                    )
+                    answer2, messages2 = loop.run(
+                        "我的名字是什么？",
                         memory_path=path,
                     )
 
-            self.assertEqual(result, 3)
-            self.assertEqual(len(messages), 9)
-            self.assertEqual([len(context) for context in contexts], [2, 4, 4, 4])
-            final_state = load_state(path)
-            self.assertEqual(final_state["count"], 3)
-            self.assertEqual(len(final_state["messages"]), 9)
+            self.assertEqual(answer1, "好的，我记住了。")
+            self.assertEqual(answer2, "你叫小明。")
+            self.assertEqual(len(messages1), 5)
+            self.assertEqual(len(messages2), 3)
 
-            for context in contexts:
-                assistant_ids = {
-                    call["id"]
-                    for message in context
-                    if message["role"] == "assistant"
-                    for call in message.get("tool_calls", [])
+            self.assertNotIn("长期记忆：\n-", contexts[0][0]["content"])
+            self.assertIn("长期记忆：\n- 用户名字：小明", contexts[1][0]["content"])
+            self.assertIn("长期记忆：\n- 用户名字：小明", contexts[2][0]["content"])
+            self.assertNotIn("长期记忆：\n-", messages2[0]["content"])
+            self.assertEqual(MemoryStore(path).entries, {"用户名字": "小明"})
+
+    def test_tool_errors_are_returned_to_model(self) -> None:
+        contexts: list[list[dict]] = []
+
+        def fake_model(messages, tools=None):
+            contexts.append(messages)
+            if len(contexts) == 1:
+                return {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "id": "call_bad",
+                            "type": "function",
+                            "function": {"name": "unknown_tool", "arguments": "{}"},
+                        }
+                    ],
                 }
-                for message in context:
-                    if message["role"] == "tool":
-                        self.assertIn(message["tool_call_id"], assistant_ids)
+            self.assertEqual(contexts[-1][-1]["role"], "tool")
+            self.assertTrue(contexts[-1][-1]["content"].startswith("错误："))
+            return {"role": "assistant", "content": "工具调用失败，但对话继续。"}
 
-    def test_target_mismatch_raises_without_changing_state(self) -> None:
-        state = {
-            "target": 3,
-            "count": 2,
-            "messages": [*HEAD, assistant_call("call_1"), tool_result("call_1", "1")],
-        }
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "state.json"
-            save_state(path, state)
+        with patch.object(loop, "call_model", side_effect=fake_model):
+            with redirect_stdout(io.StringIO()):
+                answer, messages = loop.run("测试错误处理")
 
-            with patch.object(loop, "call_model") as mocked_model:
-                with self.assertRaisesRegex(ValueError, "不一致"):
-                    loop.run(target=5, memory_path=path)
-
-            mocked_model.assert_not_called()
-            self.assertEqual(load_state(path), state)
-
-    def test_reset_starts_fresh_even_if_state_exists(self) -> None:
-        state = {
-            "target": 3,
-            "count": 2,
-            "messages": [*HEAD, assistant_call("call_1"), tool_result("call_1", "1")],
-        }
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "state.json"
-            save_state(path, state)
-
-            def fake_model(messages, tools=None):
-                return {"role": "assistant", "content": "新的开始。"}
-
-            with patch.object(loop, "call_model", side_effect=fake_model):
-                with redirect_stdout(io.StringIO()):
-                    result, messages = loop.run(
-                        target=5,
-                        max_steps=1,
-                        memory_path=path,
-                        reset=True,
-                    )
-
-            self.assertEqual(result, 0)
-            self.assertEqual(len(messages), 3)
-            saved = load_state(path)
-            self.assertEqual(saved["target"], 5)
-            self.assertEqual(saved["count"], 0)
-            self.assertEqual(saved["messages"], messages)
+        self.assertEqual(answer, "工具调用失败，但对话继续。")
+        self.assertEqual(messages[3]["role"], "tool")
+        self.assertEqual(messages[3]["tool_call_id"], "call_bad")
+        self.assertTrue(messages[3]["content"].startswith("错误："))
 
 
 if __name__ == "__main__":

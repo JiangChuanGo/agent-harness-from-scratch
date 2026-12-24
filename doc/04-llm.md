@@ -158,7 +158,7 @@ sequenceDiagram
             A->>A: 追加工具观察消息
         end
     end
-    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：保存状态，支持断点恢复
+    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：长期记忆与记忆注入
 ```
 
 > 本课把图中的 LLM 换成真实 Chat Completions API：`A->>L` 对应 `POST /chat/completions`，`L-->>A` 对应 `choices[0].message.content`。由于还没使用原生 Tool Calling，工具观察暂时放在普通 `user` 消息里。

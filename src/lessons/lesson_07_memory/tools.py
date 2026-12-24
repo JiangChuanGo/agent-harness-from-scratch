@@ -1,32 +1,24 @@
-"""第 7 课：计数器工具与 OpenAI 工具 schema。"""
-
-from collections.abc import Callable
-
-
-def add_one(count: int, amount: int = 1) -> int:
-    """返回计数增加 amount 后的值。"""
-    return count + amount
-
-
-TOOLS: dict[str, Callable[..., int]] = {
-    "add_one": add_one,
-}
+"""第 7 课：长期记忆工具 remember 的 OpenAI schema。"""
 
 TOOL_SCHEMAS = [
     {
         "type": "function",
         "function": {
-            "name": "add_one",
-            "description": "把当前计数增加 amount，并返回新的计数。",
+            "name": "remember",
+            "description": "把用户的名字、偏好等值得长期记住的信息保存到长期记忆。",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "amount": {
-                        "type": "integer",
-                        "description": "要增加的数量，默认 1。",
-                    }
+                    "key": {
+                        "type": "string",
+                        "description": "记忆的键，例如：用户名字、回答偏好。",
+                    },
+                    "value": {
+                        "type": "string",
+                        "description": "要记住的内容。",
+                    },
                 },
-                "required": [],
+                "required": ["key", "value"],
             },
         },
     }

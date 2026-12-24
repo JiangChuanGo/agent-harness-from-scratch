@@ -146,7 +146,7 @@ sequenceDiagram
             A->>A: 追加工具观察消息
         end
     end
-    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：保存状态，支持断点恢复
+    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：长期记忆与记忆注入
 ```
 
 > 本课对应图中的第 6 课版本：`A->>L` 之前多了一步 `build_context(messages, max_context_messages)`，只发送预算内的上下文；`A->>A` 追加 assistant 消息和工具结果时仍然写入完整历史。

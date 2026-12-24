@@ -1,4 +1,4 @@
-"""第 7 课练习：为模型构建受预算限制的上下文。"""
+"""第 7 课：短期上下文裁剪，以及把长期记忆注入 system prompt。"""
 
 
 def _group_messages(messages: list[dict]) -> list[list[dict]]:
@@ -42,3 +42,15 @@ def build_context(messages: list[dict], max_messages: int = 6) -> list[dict]:
 
     selected.reverse()
     return [*head, *(message for group in selected for message in group)]
+
+
+def inject_memory(context: list[dict], memory_text: str) -> list[dict]:
+    """把长期记忆追加到 system 消息，不修改传入的消息对象。"""
+    if not memory_text:
+        return context
+    if not context or context[0]["role"] != "system":
+        raise ValueError("上下文的第一条必须是 system 消息")
+
+    system = dict(context[0])
+    system["content"] = f"{system.get('content', '')}\n\n{memory_text}".strip()
+    return [system, *context[1:]]

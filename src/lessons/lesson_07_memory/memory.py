@@ -1,46 +1,66 @@
-"""第 7 课：把 Agent 状态保存到 JSON 文件，支持断点恢复。"""
+"""第 7 课：长期记忆存储，把记忆保存到 JSON 文件。"""
 
 import json
 from pathlib import Path
 
 
-def load_state(path: str | Path) -> dict | None:
-    """读取状态文件；文件不存在时返回 None。"""
-    state_path = Path(path)
-    if not state_path.exists():
-        return None
+class MemoryStore:
+    """键值形式的长期记忆；path 为 None 时只保存在内存中。"""
 
-    try:
-        data = json.loads(state_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"状态文件不是合法 JSON：{state_path}") from exc
+    def __init__(self, path: str | Path | None = None) -> None:
+        self.path = Path(path) if path is not None else None
+        self.entries: dict[str, str] = {}
+        self.load()
 
-    if not isinstance(data, dict):
-        raise ValueError("状态文件必须是 JSON 对象")
+    def load(self) -> None:
+        """从文件加载记忆；文件不存在时保持空字典。"""
+        if self.path is None or not self.path.exists():
+            self.entries = {}
+            return
 
-    target = data.get("target")
-    count = data.get("count")
-    messages = data.get("messages")
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"记忆文件不是合法 JSON：{self.path}") from exc
 
-    if not isinstance(target, int) or isinstance(target, bool):
-        raise ValueError("状态文件缺少合法的 target")
-    if not isinstance(count, int) or isinstance(count, bool):
-        raise ValueError("状态文件缺少合法的 count")
-    if not isinstance(messages, list) or not all(
-        isinstance(message, dict) for message in messages
-    ):
-        raise ValueError("状态文件缺少合法的 messages")
+        if not isinstance(data, dict) or not all(
+            isinstance(key, str) and isinstance(value, str)
+            for key, value in data.items()
+        ):
+            raise ValueError("记忆文件必须是键和值都为字符串的 JSON 对象")
 
-    return {"target": target, "count": count, "messages": messages}
+        self.entries = data
 
+    def save(self) -> None:
+        """把记忆写入 JSON 文件；先写临时文件再替换，避免写到一半损坏。"""
+        if self.path is None:
+            return
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        temp_path = self.path.with_name(self.path.name + ".tmp")
+        temp_path.write_text(
+            json.dumps(self.entries, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        temp_path.replace(self.path)
 
-def save_state(path: str | Path, state: dict) -> None:
-    """把状态写入 JSON 文件；先写临时文件再替换，避免写到一半损坏。"""
-    state_path = Path(path)
-    state_path.parent.mkdir(parents=True, exist_ok=True)
-    temp_path = state_path.with_name(state_path.name + ".tmp")
-    temp_path.write_text(
-        json.dumps(state, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    temp_path.replace(state_path)
+    def remember(self, key: str, value: str) -> None:
+        """保存或更新一条记忆，并立即持久化。"""
+        key = key.strip()
+        value = value.strip()
+        if not key or not value:
+            raise ValueError("key 和 value 都不能为空")
+        self.entries[key] = value
+        self.save()
+
+    def get(self, key: str) -> str | None:
+        return self.entries.get(key)
+
+    def render(self) -> str:
+        """把全部长期记忆格式化成可注入 system prompt 的文本。"""
+        if not self.entries:
+            return ""
+        lines = [f"- {key}：{value}" for key, value in self.entries.items()]
+        return "长期记忆：\n" + "\n".join(lines)
+
+    def __len__(self) -> int:
+        return len(self.entries)
