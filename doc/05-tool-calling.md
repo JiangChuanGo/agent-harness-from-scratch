@@ -166,7 +166,7 @@ sequenceDiagram
             A->>A: 追加工具观察消息
         end
     end
-    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling
+    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文
 ```
 
 > 本课对应图中的原生 Tool Calling 版本：`A->>L` 发送消息历史和 `tools` schema；`L-->>A` 返回带 `tool_calls` 的 assistant message；工具结果以带 `tool_call_id` 的 `tool` 消息回传，而不是第 4 课的 `user` 观察消息。
@@ -187,4 +187,4 @@ sequenceDiagram
 
 测试完全离线：通过替换 `call_model` 和 `urlopen` 来验证工具调用、多个 `tool_calls`、未知工具、非法 JSON 参数、`tool_call_id` 配对和请求格式，不需要真实 API Key。
 
-下一步：第 6 课，上下文工程。
+下一步：[第 6 课：上下文工程](06-context.md)。

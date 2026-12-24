@@ -80,7 +80,7 @@ sequenceDiagram
             A->>A: 追加工具观察消息
         end
     end
-    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling
+    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文
 ```
 
 > 第 1 课还没有真实 LLM、独立工具和消息历史：图中的 LLM 由 `mock_model()` 代替，工具执行就是 `count += 1`。这里先看清完整形态，后面几课会逐块补齐。
