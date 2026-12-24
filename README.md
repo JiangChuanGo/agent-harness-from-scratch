@@ -35,7 +35,7 @@ sequenceDiagram
             A->>A: 追加工具观察消息
         end
     end
-    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：长期记忆与记忆注入<br/>第 8 课：执行权限控制<br/>第 9 课：计划与任务跟踪
+    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：长期记忆与记忆注入<br/>第 8 课：执行权限控制<br/>第 9 课：计划与任务跟踪<br/>第 10 课：子 Agent 任务委派
 ```
 
 ## 课程进度
@@ -51,6 +51,7 @@ sequenceDiagram
 | 第 7 课：Memory（长期记忆） | [doc/07-memory.md](doc/07-memory.md) | `src/lessons/lesson_07_memory/` | `src/exercises/lesson_07_memory/starter/` | `src/exercises/lesson_07_memory/solution/` |
 | 第 8 课：Permission | [doc/08-permission.md](doc/08-permission.md) | `src/lessons/lesson_08_permission/` | `src/exercises/lesson_08_permission/starter/` | `src/exercises/lesson_08_permission/solution/` |
 | 第 9 课：Planning | [doc/09-planning.md](doc/09-planning.md) | `src/lessons/lesson_09_planning/` | `src/exercises/lesson_09_planning/starter/` | `src/exercises/lesson_09_planning/solution/` |
+| 第 10 课：SubAgent | [doc/10-subagent.md](doc/10-subagent.md) | `src/lessons/lesson_10_subagent/` | `src/exercises/lesson_10_subagent/starter/` | `src/exercises/lesson_10_subagent/solution/` |
 
 ## 运行
 
@@ -66,9 +67,10 @@ python3 -m src.lessons.lesson_06_context.loop
 python3 -m src.lessons.lesson_07_memory.loop
 python3 -m src.lessons.lesson_08_permission.loop
 python3 -m src.lessons.lesson_09_planning.loop
+python3 -m src.lessons.lesson_10_subagent.loop
 ```
 
-运行第 4-9 课需要先配置 OpenAI 兼容服务：
+运行第 4-10 课需要先配置 OpenAI 兼容服务：
 
 ```bash
 export LLM_BASE_URL="https://api.deepseek.com/v1"
@@ -76,7 +78,7 @@ export LLM_API_KEY="sk-..."
 export LLM_MODEL="deepseek-chat"
 ```
 
-详细说明见 [doc/04-llm.md](doc/04-llm.md)、[doc/05-tool-calling.md](doc/05-tool-calling.md)、[doc/06-context.md](doc/06-context.md)、[doc/07-memory.md](doc/07-memory.md)、[doc/08-permission.md](doc/08-permission.md) 和 [doc/09-planning.md](doc/09-planning.md)。
+详细说明见 [doc/04-llm.md](doc/04-llm.md)、[doc/05-tool-calling.md](doc/05-tool-calling.md)、[doc/06-context.md](doc/06-context.md)、[doc/07-memory.md](doc/07-memory.md)、[doc/08-permission.md](doc/08-permission.md)、[doc/09-planning.md](doc/09-planning.md) 和 [doc/10-subagent.md](doc/10-subagent.md)。
 
 运行参考答案：
 
@@ -89,6 +91,7 @@ python3 -m src.exercises.lesson_06_context.solution.loop
 python3 -m src.exercises.lesson_07_memory.solution.loop
 python3 -m src.exercises.lesson_08_permission.solution.loop
 python3 -m src.exercises.lesson_09_planning.solution.loop
+python3 -m src.exercises.lesson_10_subagent.solution.loop
 ```
 
 运行测试：
@@ -103,6 +106,7 @@ python3 -m unittest src.exercises.lesson_06_context.test_solution
 python3 -m unittest src.exercises.lesson_07_memory.test_solution
 python3 -m unittest src.exercises.lesson_08_permission.test_solution
 python3 -m unittest src.exercises.lesson_09_planning.test_solution
+python3 -m unittest src.exercises.lesson_10_subagent.test_solution
 ```
 
 ## 约定

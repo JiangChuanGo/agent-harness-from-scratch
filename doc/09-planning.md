@@ -149,7 +149,7 @@ sequenceDiagram
             A->>A: 追加工具观察消息
         end
     end
-    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：长期记忆与记忆注入<br/>第 8 课：执行权限控制<br/>第 9 课：计划与任务跟踪
+    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：长期记忆与记忆注入<br/>第 8 课：执行权限控制<br/>第 9 课：计划与任务跟踪<br/>第 10 课：子 Agent 任务委派
 ```
 
 > 本课对应图中的第 9 课版本：`A->>L` 之前，harness 把 `Plan.render()` 注入 system 消息；当模型调用 `set_plan` 或 `complete_step` 时，`A->>T` 实际更新的是 harness 持有的计划状态。
@@ -176,4 +176,4 @@ sequenceDiagram
 
 测试完全离线：通过替换 `call_model`，验证计划创建、步骤完成、计划渲染、计划注入不修改原消息、非法参数错误回传和完整多步骤循环，不需要真实 API Key。
 
-下一步：第 10 课 SubAgent，实现任务委派与协作。
+下一步：[第 10 课：SubAgent](10-subagent.md)。
