@@ -1,4 +1,4 @@
-# ezHarness
+# agent harness from scratch
 
 从最简单的循环开始，一步步用 Python 构建 Agent harness 的学习课程。
 
