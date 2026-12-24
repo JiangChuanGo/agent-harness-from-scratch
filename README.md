@@ -114,3 +114,35 @@ python3 -m unittest src.exercises.lesson_10_subagent.test_solution
 - 每课演示代码冻结在 `src/lessons/lesson_XX_topic/`，不随后续课程修改。
 - 每课练习独立放在 `src/exercises/lesson_XX_topic/`，不污染演示代码。
 - 详细讲解放在 `doc/`，根目录 README 只做课程导航。
+
+## License / 许可协议
+
+本项目采用双协议（Dual License），文档与代码分别适用不同协议，**禁止任何形式的商业用途**。
+
+This project is dual-licensed. Documentation and source code are covered by different licenses, and **any form of commercial use is strictly prohibited**.
+
+### 中文
+
+- **文档、教程与图文素材**（包括 `doc/`、`README.md` 以及项目中的讲解、示意图和其他文字/图片内容）：采用 [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/) 协议，完整文本见 [`LICENSE-CONTENT`](LICENSE-CONTENT)。
+  - 允许在非商业目的下复制、转载、改编和分享；
+  - 必须保留署名、注明协议并提供协议链接；
+  - 改编作品必须以相同协议（CC BY-NC-SA 4.0）共享；
+  - **不得用于任何商业用途**。
+- **源代码**（包括 `src/` 下的全部代码及相关脚本）：采用 [PolyForm Noncommercial License 1.0.0 (PolyForm-Noncommercial-1.0.0)](https://polyformproject.org/licenses/noncommercial/1.0.0) 协议，完整文本见 [`LICENSE-CODE`](LICENSE-CODE)。
+  - 仅允许用于非商业目的，包括个人学习、研究、实验、教学及非商业组织内部使用；
+  - 分发代码或基于代码的新作品时，必须附带本协议文本或协议链接；
+  - **不得用于任何商业用途**。
+- 如需商业授权，请另行联系项目维护者取得书面许可。
+
+### English
+
+- **Documentation, tutorials, and visual/text materials** (including `doc/`, `README.md`, explanations, diagrams, and other written or visual content): licensed under the [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/) license. The full legal text is provided in [`LICENSE-CONTENT`](LICENSE-CONTENT).
+  - You may copy, redistribute, adapt, and share the materials for non-commercial purposes only;
+  - You must give appropriate credit, indicate the license, and provide a link to the license;
+  - Adapted material must be shared under the same license (CC BY-NC-SA 4.0);
+  - **Commercial use of any kind is prohibited**.
+- **Source code** (including all code and scripts under `src/`): licensed under the [PolyForm Noncommercial License 1.0.0 (PolyForm-Noncommercial-1.0.0)](https://polyformproject.org/licenses/noncommercial/1.0.0). The full license text is provided in [`LICENSE-CODE`](LICENSE-CODE).
+  - Permitted for non-commercial purposes only, including personal study, research, experimentation, teaching, and use by non-commercial organizations;
+  - When distributing the code or new works based on it, you must include a copy of the license terms or the license URL;
+  - **Commercial use of any kind is prohibited**.
+- For commercial licensing, please contact the project maintainer to obtain separate written permission.
