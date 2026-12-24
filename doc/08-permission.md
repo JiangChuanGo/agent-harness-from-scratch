@@ -130,7 +130,7 @@ sequenceDiagram
             A->>A: 追加工具观察消息
         end
     end
-    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：长期记忆与记忆注入<br/>第 8 课：执行权限控制
+    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：长期记忆与记忆注入<br/>第 8 课：执行权限控制<br/>第 9 课：计划与任务跟踪
 ```
 
 > 本课对应图中的第 8 课版本：在 `A->>T` 之前增加权限检查；写工具需要审批回调允许，文件路径必须位于工作区内，拒绝结果作为工具观察消息返回给模型。
@@ -156,4 +156,4 @@ sequenceDiagram
 
 测试完全离线：通过临时工作区和替换 `call_model`，验证路径沙箱、读工具自动允许、写工具审批、未知工具拒绝、拒绝结果回传模型以及路径穿越拦截，不需要真实 API Key。
 
-下一步：第 9 课 Planning，完成复杂的多步骤任务。
+下一步：[第 9 课：Planning](09-planning.md)。
