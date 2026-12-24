@@ -73,7 +73,38 @@ TOOLS = {
 | Harness | 查找工具、检查调用、执行、把结果带到下一轮 |
 | 工具 | 真正完成一项动作 |
 
-## 5. 试一试
+## 5. Agent 与 LLM 的交互时序
+
+把本课放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 用户
+    participant A as Agent / Harness
+    participant L as LLM
+    participant T as 工具
+
+    U->>A: 提交目标 target
+    A->>A: 初始化 messages（system + user）
+    loop 每一轮，直到 done 或达到 max_steps
+        A->>L: 发送消息历史 messages
+        L-->>A: 返回下一步动作（工具调用或 done）
+        A->>A: 解析动作并追加 assistant 消息
+        alt 动作是 done
+            A-->>U: 返回最终结果和消息历史
+        else 动作是调用工具
+            A->>T: 按名字和参数执行工具
+            T-->>A: 返回工具结果
+            A->>A: 追加工具观察消息
+        end
+    end
+    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling
+```
+
+> 本课的 LLM 仍由 `mock_model()` 代替；本课实现的是图中「按名字和参数执行工具」这一步，工具通过 `TOOLS` 注册表查找。
+
+## 6. 试一试
 
 增加一个 `add_two(count: int) -> int` 工具并登记为 `"add_two"`。再修改 `mock_model()`：根据距离目标的剩余值选择工具，让目标为 0 到 4 时都能准确停在目标上。
 

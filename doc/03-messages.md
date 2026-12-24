@@ -75,7 +75,38 @@ messages = [
 
 需要注意：真实 Chat Completions API 中的 `role: "tool"` 是原生 Tool Calling 的消息类型，必须携带 `tool_call_id`，并对应前一条 `assistant` 消息里的 `tool_calls`。因此第 4 课在还没引入原生 Tool Calling 前，会先用普通 `user` 消息记录工具观察结果，例如 `工具结果：count=1`；第 5 课再升级为正式的 `tool` 消息。
 
-## 4. 练习：让错误也进入历史
+## 4. Agent 与 LLM 的交互时序
+
+把本课放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 用户
+    participant A as Agent / Harness
+    participant L as LLM
+    participant T as 工具
+
+    U->>A: 提交目标 target
+    A->>A: 初始化 messages（system + user）
+    loop 每一轮，直到 done 或达到 max_steps
+        A->>L: 发送消息历史 messages
+        L-->>A: 返回下一步动作（工具调用或 done）
+        A->>A: 解析动作并追加 assistant 消息
+        alt 动作是 done
+            A-->>U: 返回最终结果和消息历史
+        else 动作是调用工具
+            A->>T: 按名字和参数执行工具
+            T-->>A: 返回工具结果
+            A->>A: 追加工具观察消息
+        end
+    end
+    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling
+```
+
+> 本课的 LLM 仍由 `mock_model()` 代替；本课实现的是图中 messages 的初始化、追加和回传。工具观察暂时用简化的 `tool` 角色表示。
+
+## 5. 练习：让错误也进入历史
 
 第 2 课里，遇到未知工具时 `execute_tool()` 会直接抛出异常，整个程序停下。现在有了消息列表，可以让工具错误也变成一条 `tool` 消息，交给模型在下一轮处理。
 
@@ -87,10 +118,10 @@ messages = [
 
 - 练习起点：[`src/exercises/lesson_03_messages/starter/`](../src/exercises/lesson_03_messages/starter/)
 - 参考答案：[`src/exercises/lesson_03_messages/solution/`](../src/exercises/lesson_03_messages/solution/)
-
-第 3 课仍是模拟模型，可以继续用简化的 `role: "tool"` 理解概念；如果要把这条消息发给真实 Chat Completions API，需要按第 4 课的说明改用 `user` 观察消息，或等第 5 课使用带 `tool_call_id` 的原生工具消息。
 - 运行参考答案：`python3 -m src.exercises.lesson_03_messages.solution.loop`
 - 运行测试：`python3 -m unittest src.exercises.lesson_03_messages.test_solution`
+
+第 3 课仍是模拟模型，可以继续用简化的 `role: "tool"` 理解概念；如果要把这条消息发给真实 Chat Completions API，需要按第 4 课的说明改用 `user` 观察消息，或等第 5 课使用带 `tool_call_id` 的原生工具消息。
 
 参考答案的正常输出和演示一致；当模型第一次错误地选择未知工具时，历史中会出现：
 

@@ -132,7 +132,38 @@ messages[3]: missing field `tool_call_id`
 
 这一课模型仍然用**纯文本**回复动作。等下一课引入原生 Tool Calling，模型会直接返回结构化的工具调用，不再需要靠提示词约定动作词。
 
-## 4. 练习：处理模型说错话
+## 4. Agent 与 LLM 的交互时序
+
+把本课放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 用户
+    participant A as Agent / Harness
+    participant L as LLM
+    participant T as 工具
+
+    U->>A: 提交目标 target
+    A->>A: 初始化 messages（system + user）
+    loop 每一轮，直到 done 或达到 max_steps
+        A->>L: 发送消息历史 messages
+        L-->>A: 返回下一步动作（工具调用或 done）
+        A->>A: 解析动作并追加 assistant 消息
+        alt 动作是 done
+            A-->>U: 返回最终结果和消息历史
+        else 动作是调用工具
+            A->>T: 按名字和参数执行工具
+            T-->>A: 返回工具结果
+            A->>A: 追加工具观察消息
+        end
+    end
+    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling
+```
+
+> 本课把图中的 LLM 换成真实 Chat Completions API：`A->>L` 对应 `POST /chat/completions`，`L-->>A` 对应 `choices[0].message.content`。由于还没使用原生 Tool Calling，工具观察暂时放在普通 `user` 消息里。
+
+## 5. 练习：处理模型说错话
 
 真实模型不一定每次严格遵循格式，可能回复 `"maybe"` 或一整段解释。练习要求让 harness 不直接崩溃，而是把错误反馈给模型并重试：
 
