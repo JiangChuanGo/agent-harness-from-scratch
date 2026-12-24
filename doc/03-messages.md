@@ -87,6 +87,8 @@ messages = [
 
 - 练习起点：[`src/exercises/lesson_03_messages/starter/`](../src/exercises/lesson_03_messages/starter/)
 - 参考答案：[`src/exercises/lesson_03_messages/solution/`](../src/exercises/lesson_03_messages/solution/)
+
+第 3 课仍是模拟模型，可以继续用简化的 `role: "tool"` 理解概念；如果要把这条消息发给真实 Chat Completions API，需要按第 4 课的说明改用 `user` 观察消息，或等第 5 课使用带 `tool_call_id` 的原生工具消息。
 - 运行参考答案：`python3 -m src.exercises.lesson_03_messages.solution.loop`
 - 运行测试：`python3 -m unittest src.exercises.lesson_03_messages.test_solution`
 

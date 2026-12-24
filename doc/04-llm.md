@@ -54,7 +54,7 @@ user: 工具结果：count=3
 assistant: done
 ```
 
-这里工具结果用的是普通 `user` 消息，而不是 `role: "tool"`。原因是真实 Chat Completions API 对 `role: "tool"` 有严格的协议要求：它必须携带 `tool_call_id`，并且前面要有一条包含 `tool_calls` 的 `assistant` 消息。第 4 课还没有引入原生 Tool Calling，直接发送 `role: "tool"` 会被服务端以 422 拒绝。等第 5 课接入原生 Tool Calling 后，才会使用正式的 `tool` 消息和 `tool_call_id`。
+注意这里的工具结果用的是 `user` 消息，而不是 `role: "tool"`。原因见下面「为什么这里用 `user` 而不是 `tool`」。
 
 ## 2. `client.py` 做了什么
 
@@ -92,6 +92,43 @@ action = parse_action(raw)
 ```python
 messages.append({"role": "user", "content": f"工具结果：count={count}"})
 ```
+
+### 为什么这里用 `user` 而不是 `tool`
+
+第 3 课为了先理解「消息历史」的概念，用了简化的 `role: "tool"`。但在真实的 Chat Completions API 中，`role: "tool"` 不是普通的内容标签，它属于**原生 Tool Calling 协议**。
+
+一次合法的原生工具调用至少需要两条消息配合：
+
+```json
+{"role": "assistant", "content": null, "tool_calls": [
+  {"id": "call_001", "type": "function",
+   "function": {"name": "add_one", "arguments": "{\"amount\": 1}"}}
+]}
+{"role": "tool", "tool_call_id": "call_001", "content": "1"}
+```
+
+也就是说：
+
+- `assistant` 消息里的 `tool_calls` 声明「我要调用哪个工具」，并给出调用 ID；
+- `tool` 消息里的 `tool_call_id` 指回那次调用；
+- 两者必须成对出现。
+
+如果只发送 `{"role": "tool", "content": "1"}`，缺少 `tool_call_id`，严格的服务端会直接拒绝请求，例如：
+
+```text
+HTTP 422 Unprocessable Entity
+messages[3]: missing field `tool_call_id`
+```
+
+第 4 课还没有引入 `tool_calls` 和 `tool_call_id`，模型只是返回纯文本动作 `add_one`，因此这里把工具观察结果包装成一条普通的 `user` 消息：
+
+```json
+{"role": "user", "content": "工具结果：count=1"}
+```
+
+模型仍然能把它当作上下文的一部分来阅读。等第 5 课把模型回复升级为原生 `tool_calls` 后，harness 才能生成匹配的 `tool_call_id`，这时才使用正式的 `role: "tool"` 消息。
+
+这也是一个重要的工程经验：**协议里的角色名有严格语义，不能只因为「这是工具产生的内容」就随意使用 `role: "tool"`。**
 
 这一课模型仍然用**纯文本**回复动作。等下一课引入原生 Tool Calling，模型会直接返回结构化的工具调用，不再需要靠提示词约定动作词。
 
