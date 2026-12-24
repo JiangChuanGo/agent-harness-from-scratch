@@ -15,6 +15,7 @@
 | --- | --- | --- | --- | --- |
 | 第 1 课：Agent Loop | [doc/01-loop.md](doc/01-loop.md) | `src/lessons/lesson_01_loop/` | `src/exercises/lesson_01_loop/starter/` | `src/exercises/lesson_01_loop/solution/` |
 | 第 2 课：Tool | [doc/02-tools.md](doc/02-tools.md) | `src/lessons/lesson_02_tools/` | `src/exercises/lesson_02_tools/starter/` | `src/exercises/lesson_02_tools/solution/` |
+| 第 3 课：Messages | [doc/03-messages.md](doc/03-messages.md) | `src/lessons/lesson_03_messages/` | `src/exercises/lesson_03_messages/starter/` | `src/exercises/lesson_03_messages/solution/` |
 
 ## 运行
 
@@ -23,12 +24,14 @@
 ```bash
 python3 -m src.lessons.lesson_01_loop.loop
 python3 -m src.lessons.lesson_02_tools.loop
+python3 -m src.lessons.lesson_03_messages.loop
 ```
 
 运行参考答案：
 
 ```bash
 python3 -m src.exercises.lesson_02_tools.solution.loop
+python3 -m src.exercises.lesson_03_messages.solution.loop
 ```
 
 运行测试：
@@ -36,6 +39,7 @@ python3 -m src.exercises.lesson_02_tools.solution.loop
 ```bash
 python3 -m unittest src.exercises.lesson_01_loop.test_solution
 python3 -m unittest src.exercises.lesson_02_tools.test_solution
+python3 -m unittest src.exercises.lesson_03_messages.test_solution
 ```
 
 ## 约定

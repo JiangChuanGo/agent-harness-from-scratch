@@ -99,4 +99,4 @@ python3 -c 'from src.lessons.lesson_02_tools import loop; loop.mock_model = lamb
 
 程序会报 `未知工具：divide`。目前出错会让整个程序停下；等后面引入消息历史，模型就能看到工具返回的结果或错误，并决定下一步怎么修正。
 
-下一步：第 3 课，用消息记录每一轮。
+下一步：[第 3 课：用消息记录每一轮](03-messages.md)。
