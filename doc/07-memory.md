@@ -172,7 +172,7 @@ sequenceDiagram
             A->>A: 追加工具观察消息
         end
     end
-    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：长期记忆与记忆注入
+    Note over A,L: 第 1-3 课：mock_model 代替 LLM<br/>第 4 课：接入真实 LLM<br/>第 5 课：使用原生 Tool Calling<br/>第 6 课：按预算裁剪上下文<br/>第 7 课：长期记忆与记忆注入<br/>第 8 课：执行权限控制
 ```
 
 > 本课对应图中的第 7 课版本：`A->>L` 之前，harness 先读取长期记忆并注入 system 消息；当模型调用 `remember` 工具时，`A->>T` 实际执行的是写入 `MemoryStore` 并持久化到 JSON 文件。
@@ -204,4 +204,4 @@ sequenceDiagram
 
 测试完全离线：通过替换 `call_model` 并配合临时记忆文件，验证内存模式、持久化与更新、空值校验、非法文件校验、记忆注入不修改原消息、跨对话记忆读取和工具错误处理，不需要真实 API Key。
 
-下一步：第 8 课 Permission，控制 Agent 的执行权限。
+下一步：[第 8 课：Permission](08-permission.md)。
