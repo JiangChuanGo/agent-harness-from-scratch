@@ -46,6 +46,7 @@ sequenceDiagram
 | 第 2 课：Tool | [doc/02-tools.md](doc/02-tools.md) | `src/lessons/lesson_02_tools/` | `src/exercises/lesson_02_tools/starter/` | `src/exercises/lesson_02_tools/solution/` |
 | 第 3 课：Messages | [doc/03-messages.md](doc/03-messages.md) | `src/lessons/lesson_03_messages/` | `src/exercises/lesson_03_messages/starter/` | `src/exercises/lesson_03_messages/solution/` |
 | 第 4 课：LLM | [doc/04-llm.md](doc/04-llm.md) | `src/lessons/lesson_04_llm/` | `src/exercises/lesson_04_llm/starter/` | `src/exercises/lesson_04_llm/solution/` |
+| 第 5 课：Tool Calling | [doc/05-tool-calling.md](doc/05-tool-calling.md) | `src/lessons/lesson_05_tool_calling/` | `src/exercises/lesson_05_tool_calling/starter/` | `src/exercises/lesson_05_tool_calling/solution/` |
 
 ## 运行
 
@@ -56,9 +57,10 @@ python3 -m src.lessons.lesson_01_loop.loop
 python3 -m src.lessons.lesson_02_tools.loop
 python3 -m src.lessons.lesson_03_messages.loop
 python3 -m src.lessons.lesson_04_llm.loop
+python3 -m src.lessons.lesson_05_tool_calling.loop
 ```
 
-运行第 4 课需要先配置 OpenAI 兼容服务：
+运行第 4、5 课需要先配置 OpenAI 兼容服务：
 
 ```bash
 export LLM_BASE_URL="https://api.deepseek.com/v1"
@@ -66,7 +68,7 @@ export LLM_API_KEY="sk-..."
 export LLM_MODEL="deepseek-chat"
 ```
 
-详细说明见 [doc/04-llm.md](doc/04-llm.md)。
+详细说明见 [doc/04-llm.md](doc/04-llm.md) 和 [doc/05-tool-calling.md](doc/05-tool-calling.md)。
 
 运行参考答案：
 
@@ -74,6 +76,7 @@ export LLM_MODEL="deepseek-chat"
 python3 -m src.exercises.lesson_02_tools.solution.loop
 python3 -m src.exercises.lesson_03_messages.solution.loop
 python3 -m src.exercises.lesson_04_llm.solution.loop
+python3 -m src.exercises.lesson_05_tool_calling.solution.loop
 ```
 
 运行测试：
@@ -83,6 +86,7 @@ python3 -m unittest src.exercises.lesson_01_loop.test_solution
 python3 -m unittest src.exercises.lesson_02_tools.test_solution
 python3 -m unittest src.exercises.lesson_03_messages.test_solution
 python3 -m unittest src.exercises.lesson_04_llm.test_solution
+python3 -m unittest src.exercises.lesson_05_tool_calling.test_solution
 ```
 
 ## 约定

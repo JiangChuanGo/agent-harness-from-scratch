@@ -179,4 +179,4 @@ sequenceDiagram
 
 测试完全离线：通过替换 `call_model` 和 `urlopen` 来验证解析、重试、轮数限制和请求格式，不需要真实 API Key。
 
-下一步：第 5 课，使用模型原生的 Tool Calling。
+下一步：[第 5 课：使用模型原生的 Tool Calling](05-tool-calling.md)。
