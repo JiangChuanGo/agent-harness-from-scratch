@@ -3,11 +3,11 @@
 **English** | [中文](README.md)
 
 ```text
-🟦🟦🟦🟦🟦 🟩⬛⬛⬛🟩 🟨🟨🟨🟨🟨 🟧🟧🟧🟧🟧
-🟦⬛⬛⬛🟦 🟩⬛⬛⬛🟩 🟨⬛⬛⬛⬛ 🟧⬛⬛⬛⬛
-🟦🟦🟦🟦🟦 🟩🟩🟩🟩🟩 🟨🟨🟨🟨⬛ 🟧🟧🟧🟧🟧
-🟦⬛⬛⬛🟦 🟩⬛⬛⬛🟩 🟨⬛⬛⬛⬛ ⬛⬛⬛⬛🟧
-🟦⬛⬛⬛🟦 🟩⬛⬛⬛🟩 🟨⬛⬛⬛⬛ 🟧🟧🟧🟧🟧
+🟦🟦🟦🟦🟦 🟩　　　🟩 🟨🟨🟨🟨🟨 🟧🟧🟧🟧🟧
+🟦　　　🟦 🟩　　　🟩 🟨　　　　 🟧　　　　
+🟦🟦🟦🟦🟦 🟩🟩🟩🟩🟩 🟨🟨🟨🟨　 🟧🟧🟧🟧🟧
+🟦　　　🟦 🟩　　　🟩 🟨　　　　 　　　　🟧
+🟦　　　🟦 🟩　　　🟩 🟨　　　　 🟧🟧🟧🟧🟧
 ```
 
 A hands-on course that builds an agent harness in Python, starting from the simplest loop.
