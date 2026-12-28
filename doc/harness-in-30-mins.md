@@ -1,41 +1,20 @@
 # build an agent harness from scratch in 30 mins
 
-这篇文章只做一件事：带你从 0 开始，写出一个简单但功能完备的 agent harness。
+如果你用过 WorkBuddy、Claude Code、Codex 之类的工具，好奇它们魔法背后的原理，或者打算从事 AI 应用层开发，那么这门课程适合你。
 
-我们不会从某个框架的 API 讲起，而是沿着一条问题链往前走：先让模型能持续工作，再让它能调用工具、记住历史、接入真实大模型、控制上下文、保存状态、接受权限约束，最后补上流式响应、恢复、技能、外部工具和评测。每一步只增加一个特性，并且只保留这个特性最核心的代码。
+理解一个系统最简单的办法，就是造一个迷你版本。本课程将从 0 开始，构建一个简单但功能完备的 Agent harness，具备现代 harness 的所有关键特性。
 
-这里的 harness 指模型之外的执行层：它准备上下文、把消息交给模型、解析模型返回的动作或工具调用、执行工具并把结果写回历史，同时管理记忆、权限、计划和中断恢复等状态。模型负责决策，harness 负责让决策安全、可追踪地发生。
+首先，什么是 harness？最初，人们只能以聊天的方式使用大语言模型：把问题发给大模型，大模型给出操作步骤，再人工按照步骤逐步执行。Harness 就是包装在大模型外的一层软件。如果把大模型比作骏马，这类软件系统就被称为 harness（智能体挽具）。
 
-整门课程不依赖任何第三方黑盒，仅使用 Python 标准库。离线演示用确定性的 `mock_model` 代替真实大模型，方便逐轮观察；接入真实模型时，也只用标准库发送 HTTP 请求。完整实现位于 `src/agent_harness_from_scratch/`，下面的代码片段会删去与当前主题无关的分支，只留下核心逻辑。
+Harness 解决以下 3 个问题：
 
-## 先看全局：一次请求的生命周期
+- **无状态性**：目前的大模型 API 是无状态的，每次交互对大模型来说都是一次独立的对话，因此需要把历史对话记录一起发给大模型。大模型的上下文空间非常有限且昂贵，不可能接受无限长的对话记录；harness 负责管理对话记录，决定如何在大模型的 context 长度范围内经济地完成对话。
+- **概率性输出**：大模型的输出有很大不确定性，同一个问题多次发给大模型，得到的输出不一定相同。为了让大模型稳定地执行任务，需要 harness 提高输出的确定性，减少幻觉并约束预期之外的行为。
+- **缺少执行手脚**：Harness 代替人工，把输出文本中表达的执行步骤转换为实际操作，并将执行结果反馈给大模型继续决策。
 
-不管后面加多少能力，harness 的核心始终是同一件事：
+总而言之，harness 准备上下文、把消息交给模型、解析模型返回的动作或工具调用、执行工具并把结果写回历史，同时管理记忆、权限、计划和中断恢复等状态。模型负责决策，harness 负责让决策安全、可追踪地发生。
 
-```text
-用户任务
-  → 准备完整历史 history
-  → 裁剪/注入，得到本次发给模型的 context
-  → 调用 model(context, tools=schemas)
-  → 校验回复 validate_reply
-  → 有工具调用？执行工具 → 结果写回 history → 下一轮
-  → 没有工具调用？返回最终答案
-```
-
-围绕这个循环，harness 维护几类状态：
-
-| 状态 | 生命周期 | 典型位置 |
-| --- | --- | --- |
-| `history` | 当前任务 | 内存中的消息列表 |
-| `context` | 本次请求 | 从 `history` 裁剪、注入后的临时副本 |
-| `plan` | 当前任务 | `Plan` 对象，注入 system 副本 |
-| `memory` | 跨任务 | `memory.json`，按需注入 system 副本 |
-| `checkpoint` | 可持久化 | JSON 文件，保存任务状态而非授权 |
-| `schemas` | 当前任务 | 根据工具、权限、技能、MCP 动态组装 |
-
-记住这张表，后面每一节都只是在往其中某一格加东西。
-
-## 1. 最小循环：把决策和执行分开
+## 1. 最小 harness loop
 
 先从最简单的任务开始：从 0 数到 3。
 
@@ -67,10 +46,10 @@ def run(target, max_steps=10):
 
 这个 `run()` 就是最小的 harness：
 
-- 它持有状态 `count`；
-- 它调用 `mock_model()` 做决策，但不让模型直接修改状态；
-- 它检查动作并执行 `count += 1`；
-- 它用 `max_steps` 防止模型一直不说 `done`。
+- 持有状态 `count`；
+- 调用 `mock_model()` 做决策，但不让模型直接修改状态；
+- 检查动作并执行 `count += 1`；
+- 用 `max_steps` 防止死循环。
 
 模型说“完成了”和程序验证目标真的达成，是两件事。harness 不能只听模型的口头汇报。
 
@@ -88,10 +67,7 @@ def execute_tool(name, count, arguments):
     tool = TOOLS.get(name)
     if tool is None:
         raise ValueError(f"未知工具：{name}")
-    try:
-        return tool(count, **arguments)
-    except TypeError as exc:
-        raise ValueError(f"工具 {name} 的参数不合法：{arguments}") from exc
+    return tool(count, **arguments)
 ```
 
 模型现在返回工具名和参数：
@@ -370,10 +346,8 @@ def resolve_path(self, raw_path):
     if candidate.is_absolute():
         raise PermissionDenied(f"不允许使用绝对路径：{raw_path}")
     resolved = (self.workspace / candidate).resolve()
-    try:
-        resolved.relative_to(self.workspace)
-    except ValueError as exc:
-        raise PermissionDenied(f"路径越出工作区：{raw_path}") from exc
+    if not resolved.is_relative_to(self.workspace):
+        raise PermissionDenied(f"路径越出工作区：{raw_path}")
     return resolved
 ```
 
@@ -472,12 +446,9 @@ def run_subagent(task, max_steps=5, max_context_messages=4):
             return assistant.get("content") or ""
         for tool_call in tool_calls:
             fn = tool_call["function"]
-            try:
-                observation = execute_child_tool(
-                    fn["name"], parse_arguments(fn.get("arguments", "{}"))
-                )
-            except ValueError as exc:
-                observation = f"错误：{exc}"
+            observation = execute_child_tool(
+                fn["name"], parse_arguments(fn.get("arguments", "{}"))
+            )
             messages.append({
                 "role": "tool",
                 "tool_call_id": tool_call["id"],
@@ -543,10 +514,7 @@ def run(task, model, *, max_steps=8, budget=7, memory_path=None,
 
         for call in calls:
             fn = call["function"]
-            try:
-                result = execute(call, fn["name"], parse_arguments(fn["arguments"]))
-            except (ValueError, TypeError, PermissionDenied, OSError, RuntimeError) as exc:
-                result = f"错误：{exc}"
+            result = execute(call, fn["name"], parse_arguments(fn["arguments"]))
             message = {"role": "tool", "tool_call_id": call["id"], "content": result}
             history.append(message)
 
@@ -557,7 +525,7 @@ def run(task, model, *, max_steps=8, budget=7, memory_path=None,
 
 **第一，先校验整批调用，再执行。** `validate_reply()` 会在执行任何工具前检查 assistant 回复结构、调用 ID 是否重复、arguments 是否为 JSON 字符串。重复 ID 会让结果无法配对，所以整个批次直接停止。但结构正确不代表批次有事务性：执行到一半仍然可能产生副作用。
 
-**第二，工具失败变成观察，而不是让循环崩溃。** 参数错误、未知工具、权限拒绝、外部工具失败都会生成一条带原 `tool_call_id` 的错误观察，模型下一轮可以据此纠正。这比直接抛异常更适合 Agent 循环。
+**第二，工具失败变成观察，而不是让循环崩溃。** 完整实现会捕获执行中的异常，把参数错误、未知工具、权限拒绝、外部工具失败都生成一条带原 `tool_call_id` 的错误观察，模型下一轮可以据此纠正。上面的骨架省略了异常处理分支，只保留主路径。
 
 ## 12. 回放与可观察性：模型到底看到了什么
 
@@ -739,17 +707,12 @@ def collect_facts(history, dropped_groups, run_id, step):
 def save(path, state):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = None
-    try:
-        with NamedTemporaryFile(dir=path.parent, delete=False) as out:
-            tmp = Path(out.name)
-            out.write(json.dumps(state, ensure_ascii=False).encode("utf-8"))
-            out.flush()
-            os.fsync(out.fileno())
-        tmp.replace(path)
-    finally:
-        if tmp is not None:
-            tmp.unlink(missing_ok=True)
+    with NamedTemporaryFile(dir=path.parent, delete=False) as out:
+        tmp = Path(out.name)
+        out.write(json.dumps(state, ensure_ascii=False).encode("utf-8"))
+        out.flush()
+        os.fsync(out.fileno())
+    tmp.replace(path)
 ```
 
 检查点的阶段语义：
