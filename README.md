@@ -15,6 +15,7 @@
 从最简单的循环开始，一步步用 Python 构建 Agent harness 的学习课程。
 
 第一次阅读请先看[课程导论](doc/00-intro.md)：课程目的、先决要求与整体学习思路。
+想在一篇文章里建立全局理解，可以阅读单篇长教程：[build an agent harness from scratch in 30 mins](doc/harness-in-30-mins.md)。
 
 ## 目录
 

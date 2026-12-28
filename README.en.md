@@ -15,6 +15,7 @@
 A hands-on course that builds an agent harness in Python, starting from the simplest loop.
 
 Start with the [course introduction](doc/00-intro.md) (in Chinese) for the goals, prerequisites and learning approach.
+For a single-article walkthrough, read [build an agent harness from scratch in 30 mins](doc/harness-in-30-mins.md) (in Chinese).
 
 ## Layout
 
