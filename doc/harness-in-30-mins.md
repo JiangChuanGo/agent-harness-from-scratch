@@ -38,24 +38,21 @@ def run(target, max_steps=10):
         action = mock_model(count, target)
         if action == "done":
             return count
-        if action != "add_one":
-            raise ValueError(f"未知动作：{action}")
         count += 1
+    # 避免死循环
     raise RuntimeError(f"已用完 {max_steps} 轮，尚未收到 done")
 ```
 
 这个 `run()` 就是最小的 harness：
 
 - 持有状态 `count`；
-- 调用 `mock_model()` 做决策，但不让模型直接修改状态；
+- 调用 `mock_model()` 做决策；
 - 检查动作并执行 `count += 1`；
 - 用 `max_steps` 防止死循环。
 
-模型说“完成了”和程序验证目标真的达成，是两件事。harness 不能只听模型的口头汇报。
+## 2. Tools
 
-## 2. 工具：把动作从循环里拿出去
-
-上一节的循环认识 `add_one` 这个动作，但它不知道动作的具体实现。把动作抽成工具，harness 就只负责“按名字查找并执行”。
+实际上上一节已经提到一个 tool: "add_one"。harness 可能支持大量 tools，harness 可以与大模型约定，可以通过名称找到对应的 tool。
 
 ```python
 def add_one(count, amount=1):
@@ -70,7 +67,7 @@ def execute_tool(name, count, arguments):
     return tool(count, **arguments)
 ```
 
-模型现在返回工具名和参数：
+只要大模型返回工具名和参数：
 
 ```python
 {"tool": "add_one", "arguments": {"amount": 1}}
@@ -88,17 +85,28 @@ count = execute_tool(action["tool"], count, action["arguments"])
 
 这就是 harness 的第一条分工原则：**模型提议，harness 执行**。模型只能选择工具和参数，工具是否合法、如何执行、状态怎么更新，都由 harness 决定。
 
-## 3. 消息：历史本身就是状态
+## 3. context
 
-前两节里，`run()` 直接把 `count` 传给 `mock_model()`。模型只知道“现在是几”，不知道之前做过什么。
+大模型是无状态的，harness 根据历史交互记录生成大模型的 context，大模型根据context 决策。
 
-把每一轮交互记录成消息，模型改为读取消息列表：
+定义四种角色用于记录历史消息的归属：
+
+| 角色 | 含义 |
+| --- | --- |
+| `system` | 给模型的规则和任务说明 |
+| `user` | 用户提出的目标 |
+| `assistant` | 模型作出的决定 |
+| `tool` | 工具执行后的观察结果 |
+
+**harness 通过历史消息维护状态**，大模型通过历史消息知道过去发生了什么，现在什么情况。后面所有的上下文管理、记忆和真实模型接入，都会围绕这个历史消息列表展开。
 
 ```python
 messages = [
     {"role": "system", "content": "用 add_one 把计数增加到目标值。"},
     {"role": "user", "content": "3"},
 ]
+
+# 大模型返回 action
 
 messages.append({"role": "assistant", "content": action})
 if action == "done":
@@ -108,39 +116,13 @@ count = execute_tool(action, count, {"amount": 1})
 messages.append({"role": "tool", "content": str(count)})
 ```
 
-四种角色各司其职：
+harness 发给大模型的 context，总是以 system 和 user 开始。大模型的回复记录为assistant，tool 的执行结果记录为 tool，重复多组，直到完成工作，或者达到 max_step。
 
-| 角色 | 含义 |
-| --- | --- |
-| `system` | 给模型的规则和任务说明 |
-| `user` | 用户提出的目标 |
-| `assistant` | 模型作出的决定 |
-| `tool` | 工具执行后的观察结果 |
+## 4. 接入真实模型
 
-从这一节开始，**消息历史就是 harness 维护的状态**。`count` 仍然存在，但也可以从历史里的工具结果恢复。后面所有的上下文管理、记忆和真实模型接入，都会围绕这个消息列表展开。
+接入真实模型时，harness 的结构不变，只是把 `mock_model()` 换成 HTTP 请求。
 
-需要注意一个协议细节：这里为了先理解概念，用了简化的 `role: "tool"`。真实 Chat Completions API 中的 `tool` 消息属于原生 Tool Calling 协议，必须携带 `tool_call_id`，并与前一条 `assistant` 消息里的 `tool_calls` 配对。所以接入真实模型后，我们要么先把观察包装成普通 `user` 消息，要么直接升级到原生 Tool Calling。
-
-## 4. 接入真实模型：把文本变回动作
-
-接入真实模型时，harness 的结构不变，只是把 `mock_model()` 换成 HTTP 请求：
-
-```python
-raw = call_model(messages)
-action = parse_action(raw)
-```
-
-`call_model()` 只使用标准库向 OpenAI 兼容接口发送请求，核心请求体是：
-
-```python
-{
-    "model": model,
-    "messages": messages,
-    "temperature": 0,
-}
-```
-
-模型返回的是文本，不能直接相信。`parse_action()` 负责清洗和校验：
+模型返回的是文本，harness 在`parse_action()` 负责解析和校验：
 
 ```python
 ALLOWED_ACTIONS = {"add_one", "done"}
@@ -152,17 +134,11 @@ def parse_action(text):
     return action
 ```
 
-工具执行结果暂时作为一条普通 `user` 消息回传：
+需要注意，大模型返回的内容可能出错，如果遇到非预期的输出，harness 需要负责修正、重试。
 
-```python
-messages.append({"role": "user", "content": f"工具结果：count={count}"})
-```
+## 5. Tool Calling：让模型返回结构化调用
 
-为什么不直接用 `role: "tool"`？因为真正的 `tool` 消息必须和 `assistant.tool_calls` 里的调用 ID 成对出现，否则严格的服务端会拒绝请求。协议里的角色名有严格语义，不能只因为“这是工具产生的内容”就随意使用。
-
-## 5. 原生 Tool Calling：让模型返回结构化调用
-
-现在升级到模型原生的工具调用。harness 通过 `tools` 参数把工具说明书发给模型，模型返回结构化的 `tool_calls`。
+harness 通过 `tools` 参数把工具说明书发给模型，模型返回结构化的 `tool_calls` 数组，表示之后需要执行的工具调用清单。
 
 先看工具 schema，它只告诉模型“工具叫什么、参数是什么”：
 
@@ -181,150 +157,38 @@ TOOL_SCHEMAS = [{
 }]
 ```
 
-注意参数里只有 `amount`，没有 `count`：当前计数由 harness 持有，模型只需要告诉 harness 要增加多少。
-
-每一轮的核心处理变成：
-
-```python
-assistant = call_model(context, tools=TOOL_SCHEMAS)
-messages.append(assistant)
-tool_calls = assistant.get("tool_calls") or []
-
-if not tool_calls:
-    return assistant.get("content") or "", messages
-
-for tool_call in tool_calls:
-    fn = tool_call["function"]
-    arguments = parse_arguments(fn.get("arguments", "{}"))
-    count = execute_tool(fn["name"], count, arguments)
-    messages.append({
-        "role": "tool",
-        "tool_call_id": tool_call["id"],
-        "content": str(count),
-    })
-```
-
-这里有两条协议约束必须同时满足：
+harness 和大模型的工具调用必须符合协议要求：
 
 - `tool` 消息前面必须已经追加过带对应 `tool_calls` 的 `assistant` 消息；
 - `tool_call_id` 必须和对应调用的 `id` 一致。
 
 一个 `assistant` 消息里可能有多个 `tool_calls`，所以 harness 用循环逐个执行，并为每个调用各追加一条结果。模型只负责“提出调用”，真正解析参数、执行工具、配对结果的是 harness。
 
-## 6. 上下文工程：只发预算内的完整调用组
+至此，harness 已经具备调用外部工具的基本能力。
 
-第 5 节把完整消息历史每轮都发给模型。短对话没问题，但每次工具调用至少增加两条消息，历史会迅速膨胀。
+## 6. 上下文工程
 
-这一节把“完整历史”和“实际发送的上下文”分开：
+大模型的context长度是有限的，短对话没问题，但每次工具调用至少增加两条消息，一些 tool call 的输出也会非常长，历史会迅速膨胀。
 
-- `messages` 始终保存完整历史；
-- 每轮调用模型前，用 `build_context()` 从历史中挑选预算内的消息；
-- `system` 和最初的 `user` 目标始终保留；
-- 只保留最近若干**完整消息组**，绝不拆开 `assistant(tool_calls)` 和对应的 `tool` 消息。
+harness 需要做这样的优化，把“完整历史”和“实际发送的context”分开：
 
-先分组：
+- harness 内部的 `messages` 始终保存完整历史；
+- 根据协议，`system` 和最初的 `user` 目标必须保留；
+- 每轮调用模型前，用 `build_context()` 从历史中挑选预算内的消息，进行 context 压缩；只保留最近若干**完整消息组**，也就是说每次大模型返回的工具调用，必须与实际的工具调用结果数量对齐。
 
-```python
-def _group_messages(messages):
-    groups, index = [], 0
-    while index < len(messages):
-        message = messages[index]
-        if message["role"] == "assistant" and message.get("tool_calls"):
-            group = [message]
-            index += 1
-            while index < len(messages) and messages[index]["role"] == "tool":
-                group.append(messages[index])
-                index += 1
-            groups.append(group)
-        else:
-            groups.append([message])
-            index += 1
-    return groups
-```
+为什么不能按单条消息随意截断？如果保留了 `tool` 结果却裁掉前面的 `assistant(tool_calls)`，真实 API 会看到不完整的消息，而直接拒绝这类消息序列。上下文裁剪的最小单位不是一条消息，而是一个完整的工具调用组。
 
-再从最新的组向前选：
+## 7. 长期记忆持久化
 
-```python
-def build_context(messages, max_messages=6):
-    head = messages[:2]
-    groups = _group_messages(messages[2:])
-    remaining = max_messages - len(head)
+harness 运行时可能需要一些长期记忆，比如用户的名字、偏好等，这些信息会持久化保存到文件中，后续需要时可以重新加载。
 
-    selected = []
-    for group in reversed(groups):
-        if len(group) > remaining:
-            break
-        selected.append(group)
-        remaining -= len(group)
+harness 通常将长期记忆，按照内容保存在 memory.md、soul.md 之类的文件中。
 
-    selected.reverse()
-    return [*head, *(m for group in selected for m in group)]
-```
+长期记忆只在必要时，每轮注入发给模型的 `context`，不写回harness 运行时的 `messages`。这样避免长期记忆堆积在 harness 的内存中。
 
-为什么不能按单条消息随意截断？如果保留了 `tool` 结果却裁掉前面的 `assistant(tool_calls)`，或者保留了调用却裁掉部分结果，真实 API 会直接拒绝这类消息序列。**上下文裁剪的最小单位不是一条消息，而是一个完整的工具调用组。**
+## 8. 权限
 
-如果历史跨越多轮对话，还有一条规则：始终固定保留 system 和**本轮用户指令**，本轮最近的完整工具组优先；如果还有空间，再按从近到远的顺序补回完整的旧轮次，并按时间顺序发送。不能因为裁剪把用户当前的问题丢掉。
-
-## 7. 长期记忆：把跨对话信息放到消息之外
-
-上下文工程解决的是“每次发给模型多少历史”。消息历史仍然只是**短期记忆**，进程结束后就消失了。
-
-长期记忆解决的是另一件事：把用户的名字、偏好等值得长期保留的信息保存到独立存储中，下次开始新对话也能用上。
-
-先定义存储：
-
-```python
-class MemoryStore:
-    def __init__(self, path=None):
-        self.path = Path(path) if path is not None else None
-        self.entries = {}
-        self.load()
-
-    def load(self):
-        if self.path is None or not self.path.exists():
-            self.entries = {}
-            return
-        data = json.loads(self.path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or not all(
-            isinstance(k, str) and isinstance(v, str) for k, v in data.items()
-        ):
-            raise ValueError("记忆文件必须是键和值都为字符串的 JSON 对象")
-        self.entries = data
-
-    def save(self):
-        if self.path is None:
-            return
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_name(self.path.name + ".tmp")
-        tmp.write_text(json.dumps(self.entries, ensure_ascii=False, indent=2),
-                       encoding="utf-8")
-        tmp.replace(self.path)
-
-    def render(self):
-        if not self.entries:
-            return ""
-        lines = [f"- {k}：{v}" for k, v in self.entries.items()]
-        return "长期记忆：\n" + "\n".join(lines)
-```
-
-模型通过 `remember` 工具主动写入记忆，harness 在每轮调用模型前把记忆注入 `system` 消息的副本：
-
-```python
-def inject_memory(context, memory_text):
-    if not memory_text:
-        return context
-    system = dict(context[0])
-    system["content"] = f"{system.get('content', '')}\n\n{memory_text}".strip()
-    return [system, *context[1:]]
-```
-
-注意：长期记忆只注入发给模型的 `context`，不写回 `messages`。这样消息历史里不会反复堆积同一份记忆。
-
-一句话总结：**短期记忆靠消息历史，长期记忆靠独立存储加每轮注入。**
-
-## 8. 权限：模型提议，harness 决定是否执行
-
-模型可以决定“想调用哪个工具”，但**是否真的执行**必须由 harness 决定。
+模型可以决定“想调用哪个工具”，但是否真的执行必须由 harness 决定。
 
 先给工具分级：
 
@@ -334,92 +198,17 @@ WRITE_TOOLS = {"write_file", "delete_file"}
 PATH_TOOLS = {"read_file", "write_file", "delete_file"}
 ```
 
-读操作自动允许；写和删除必须经过审批回调；没有审批回调时默认拒绝；未知工具也默认拒绝。
-
-文件工具还被限制在指定工作区内，路径解析只接受相对路径：
-
-```python
-def resolve_path(self, raw_path):
-    if not isinstance(raw_path, str) or not raw_path.strip():
-        raise PermissionDenied("路径不能为空")
-    candidate = Path(raw_path)
-    if candidate.is_absolute():
-        raise PermissionDenied(f"不允许使用绝对路径：{raw_path}")
-    resolved = (self.workspace / candidate).resolve()
-    if not resolved.is_relative_to(self.workspace):
-        raise PermissionDenied(f"路径越出工作区：{raw_path}")
-    return resolved
-```
-
-授权入口根据工具类别和审批回调给出决定：
-
-```python
-def authorize(self, tool_name, arguments):
-    decision = "deny"
-    if tool_name in READ_TOOLS:
-        decision = "allow"
-    elif tool_name in WRITE_TOOLS:
-        if self.approver is not None and self.approver(tool_name, arguments):
-            decision = "allow"
-
-    resolved = None
-    if decision == "allow" and tool_name in PATH_TOOLS:
-        resolved = self.resolve_path(arguments.get("path", ""))
-    if decision != "allow":
-        raise PermissionDenied(f"权限不足：{tool_name}({arguments})")
-    return resolved
-```
+以最低权限原则，读操作自动允许；写和删除必须经过审批回调；没有审批回调时默认拒绝；未知工具也默认拒绝。
 
 工具调用被拒绝时，harness 不会崩溃，而是把 `错误：...` 作为工具观察结果回传给模型，让模型向用户解释。这样即使模型提出危险操作，也无法绕过 harness 的策略。
 
-## 9. 计划：把进度放在不会被裁掉的地方
+## 9. 计划
 
 多步骤任务需要 Agent 知道“现在做到哪一步、下一步是什么”。做法是给 harness 增加一个显式计划：
 
 - 模型调用 `set_plan(steps)` 制定步骤；
 - 每完成一步，调用 `complete_step(index)` 标记；
 - harness 每轮把当前计划注入 `system` 副本。
-
-```python
-class Plan:
-    def __init__(self):
-        self.steps = []
-
-    def set_steps(self, steps):
-        if not isinstance(steps, list) or not steps:
-            raise ValueError("计划至少需要包含一个步骤")
-        cleaned = []
-        for step in steps:
-            if not isinstance(step, str) or not step.strip():
-                raise ValueError("计划步骤必须是非空字符串")
-            cleaned.append(step.strip())
-        self.steps = [{"text": s, "done": False} for s in cleaned]
-
-    def complete_step(self, index):
-        if type(index) is not int or not 1 <= index <= len(self.steps):
-            raise ValueError(f"步骤编号超出范围：{index}")
-        self.steps[index - 1]["done"] = True
-
-    def render(self):
-        if not self.steps:
-            return ""
-        lines = ["当前计划："]
-        for number, step in enumerate(self.steps, 1):
-            mark = "x" if step["done"] else " "
-            lines.append(f"{number}. [{mark}] {step['text']}")
-        return "\n".join(lines)
-```
-
-注入方式和记忆一样，只修改 `context` 的 system 副本：
-
-```python
-def inject_plan(context, plan_text):
-    if not plan_text:
-        return context
-    system = dict(context[0])
-    system["content"] = f"{system.get('content', '')}\n\n{plan_text}".strip()
-    return [system, *context[1:]]
-```
 
 计划的价值在于：**即使历史消息被上下文裁剪，计划也不会丢**。它住在独立状态里，每轮重新注入。计划勾选只代表模型报告了进度，不能证明答案正确。
 
