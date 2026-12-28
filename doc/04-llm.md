@@ -9,9 +9,9 @@
 需要设置三个环境变量：
 
 ```bash
-export LLM_BASE_URL="https://api.deepseek.com/v1"
+export LLM_BASE_URL="https://api.deepseek.com"
 export LLM_API_KEY="sk-..."
-export LLM_MODEL="deepseek-chat"
+export LLM_MODEL="deepseek-flash"
 ```
 
 也可以换成其他 OpenAI 兼容服务，例如：

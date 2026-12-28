@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>agent harness from scratch · 运行回放</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f0;color:#162e31;font:15px/1.55 system-ui,sans-serif}
+main{max-width:1200px;margin:auto;padding:24px}
+header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:20px}
+b,small,output,code{font:600 13px ui-monospace,monospace}
+header b{font-size:20px;letter-spacing:-1px}
+small{color:#537172}
+section,article{background:white;border:1px solid #dbe2dd;border-radius:16px;overflow:hidden}
+section{background:#103739;color:white;padding:22px 26px}
+h1{font-size:clamp(18px,2vw,25px);margin:4px 0 0}
+#stage{position:relative;display:flex;justify-content:space-between;align-items:center;margin:28px 0}
+#stage:before,#line{position:absolute;content:"";height:2px;background:#426162;width:100%}
+#stage.tools b:nth-last-child(2){transform:translateY(-23px)}
+#stage.tools #line,#stage.tools #dot{margin-top:14px}
+#stage.tools:before{background:transparent}
+#stage b{width:19%;padding:15px 0;z-index:1;text-align:center;border:1px solid #648080;border-radius:10px;background:#204749}
+#stage .from{border-color:#a7edc9;color:#a7edc9}
+#stage .to{background:#b5f4ce;color:#103739}
+#line{background:#a7edc9}
+#dot{position:absolute;z-index:2;background:#ffcc65;width:12px;height:12px;border-radius:100%;top:calc(50% - 6px);box-shadow:0 0 12px #ffc562}
+#meta{color:#b5f4ce}
+button,select{font:inherit;border:1px solid #d6dfd9;color:inherit;background:white;border-radius:8px;padding:7px 13px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+nav{margin:14px 0}
+#play{background:#126757;color:white;border-color:#126757;min-width:80px}
+input{flex:1;min-width:90px;accent-color:#126757}
+.grid{display:grid;grid-template-columns: .85fr 1.3fr;gap:14px}
+article{min-width:0}
+.row{padding:16px;border-bottom:1px solid #e3e9e6;justify-content:space-between}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:14px/1.6 ui-monospace,monospace}
+#payload,#messages{padding:18px;max-height:52vh;overflow:auto}
+#payload{color:#34595c}
+#messages div{border-left:3px solid #bfd2cb;padding:2px 12px;margin-bottom:16px}
+#messages .tool{border-color:#e6b34a}
+#messages .assistant{border-color:#259c83}
+code{color:#127260;display:block;margin-bottom:5px}
+#hint{padding:12px 18px;background:#ebf6ee;font-size:13px}
+@media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}section{padding:16px}#stage b{font-size:11px;width:22%}input{order:5;flex-basis:100%}}
+</style>
+<main>
+<header><b>agent harness from scratch　/　运行回放</b><small id="mode"></small></header>
+<section>
+<output id="meta"></output><h1 id="title"></h1>
+<div id="stage"><i id="line"></i><i id="dot"></i><b>Client</b><b>Harness</b><b>LLM</b><b>Tools</b></div>
+<select id="jump" aria-label="跳转到事件" style="background:#204749;border-color:#648080;max-width:100%"></select>
+</section>
+<nav>
+<button id="prev">上一步</button><button id="play">▶ 播放</button><button id="next">下一步</button>
+<input type="range" id="seek" min="0" aria-label="进度"><output id="pos"></output>
+<select id="speed" aria-label="播放速度"><option>0.5×</option><option selected>1×</option><option>2×</option></select>
+</nav>
+<div class="grid">
+<article><div class="row"><strong id="label"></strong><small id="route"></small></div><pre id="payload"></pre></article>
+<article><div class="row"><strong>消息检查器</strong><select id="view"><option>Context · 最近发送</option><option>History · 当前历史</option></select></div>
+<div id="hint"></div><div id="messages"></div></article>
+</div>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const $ = id => document.getElementById(id)
+const {events,live} = JSON.parse($('data').textContent)
+const nodes = [...document.querySelectorAll('#stage b')]
+const names = {start:'提交任务',request:'发送上下文与工具定义',response:'模型返回消息',call:'请求执行工具',result:'写入工具结果',finish:'返回答案',error:'运行中止',delta:'流式分片',checkpoint:'保存检查点',resume:'恢复任务',paused:'任务暂停',mcp:'外部工具协议'}
+const format = x => typeof x === 'string' ? x : JSON.stringify(x,null,2)
+const agent = e => e.agent==='main'?'主任务':'子任务'
+let i=0,timer
+$('mode').textContent=live?'真实模型 · 本地回放':'离线模型 · 本地回放'
+$('seek').max=events.length-1
+events.forEach((e,n)=>$('jump').add(new Option(`${n+1}　${agent(e)} · ${names[e.kind]||e.kind} ${e.data?.function?.name||''}`,n)))
+function inspect(){
+  const e=events[i], history=$('view').selectedIndex===1
+  const list=history?e.history:e.context
+  let detail=e.kind==='request'?`本轮裁掉 ${e.history.length-e.context.length} 条`:
+    e.kind==='result'?'工具结果已入历史，等待下一轮发送':''
+  if(e.kind==='request'&&e.data?.limit!==undefined){
+    detail=`压缩 ${e.data.input}/${e.data.limit} ${e.data.unit} · 预留 ${e.data.reserve} · 裁剪组 ${e.data.dropped_groups}`
+  }
+  if(e.kind==='mcp')detail=`${e.data.service} → ${e.data.remote} · 请求 ID ${e.data.request_id} · ${e.data.ok?e.data.text:e.data.error}`
+  $('hint').textContent=`最近发送 ${e.context.length} 条　当前历史 ${e.history.length} 条　`+detail
+  $('messages').replaceChildren()
+  if(!list.length) $('messages').textContent='尚未向模型发送消息。点击下一步查看首轮请求。'
+  list.forEach((m,n)=>{
+    const box=document.createElement('div'), tag=document.createElement('code'), body=document.createElement('pre')
+    box.className=m.role
+    tag.textContent=`${n+1}　${m.role}　${m.tool_call_id||''}`
+    body.textContent=[m.content,...(m.tool_calls||[]).map(c=>`${c.id} → ${c.function.name}(${c.function.arguments})`)].filter(Boolean).join('\n')
+    box.append(tag,body)
+    $('messages').append(box)
+  })
+  $('messages').scrollTop=0
+}
+function show(n){
+  i=n
+  const e=events[i]
+  $('seek').value=$('jump').value=i
+  $('pos').textContent=`${i+1} / ${events.length}`
+  $('meta').textContent=agent(e)+(e.step?'　/　第 '+e.step+' 轮':'　/　初始化')
+  $('title').textContent=(names[e.kind]||e.kind)+(e.kind==='call'?' · '+e.data.function.name:'')
+  $('label').textContent=e.kind==='request'?'可用工具定义':'事件内容'
+  $('route').textContent=e.source+' → '+e.target
+  $('payload').textContent=format(e.data)
+  $('payload').scrollTop=0
+  function edge(name,side){
+    const node=nodes.find(el=>el.textContent===name)
+    return node.offsetLeft+side*node.offsetWidth-6
+  }
+  nodes.forEach(el=>el.className=el.textContent===e.source?'from':el.textContent===e.target?'to':'')
+  $('stage').classList.toggle('tools', [e.source,e.target].includes('Tools'))
+  const right=edge(e.source,0)<edge(e.target,0)
+  const a=edge(e.source,+right), b=edge(e.target,+!right)
+  $('line').style.left=Math.min(a,b)+6+'px'
+  $('line').style.width=Math.abs(b-a)+'px'
+  $('dot').style.left=b+'px'
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    $('dot').animate([{left:a+'px'},{left:b+'px'}],{duration:850/parseFloat($('speed').value),easing:'ease-in-out'})
+  $('prev').disabled=!i
+  $('next').disabled=i===events.length-1
+  if($('next').disabled) stopPlayback()
+  inspect()
+}
+function stopPlayback(){clearInterval(timer);timer=null;$('play').textContent='▶ 播放'}
+function play(){
+  if(timer) return stopPlayback()
+  if($('next').disabled) show(0)
+  $('play').textContent='Ⅱ 暂停'
+  timer=setInterval(()=>show(i+1),2000/parseFloat($('speed').value))
+}
+$('play').onclick=play
+$('speed').onchange=()=>{if(timer){stopPlayback();play()}}
+$('prev').onclick=()=>{stopPlayback();show(i-1)}
+$('next').onclick=()=>{stopPlayback();show(i+1)}
+$('seek').oninput=$('jump').onchange=event=>{stopPlayback();show(+event.target.value)}
+$('view').onchange=inspect
+window.onresize=()=>show(i)
+show(0)
+</script>
+</html>

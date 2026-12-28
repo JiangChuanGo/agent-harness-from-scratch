@@ -1,1 +1,1 @@
-"""ezHarness 工程包。"""
+"""agent harness from scratch 工程包。"""

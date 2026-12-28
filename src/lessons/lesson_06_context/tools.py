@@ -5,6 +5,8 @@ from collections.abc import Callable
 
 def add_one(count: int, amount: int = 1) -> int:
     """返回计数增加 amount 后的值。"""
+    if type(amount) is not int:
+        raise ValueError("amount 必须是整数")
     return count + amount
 
 

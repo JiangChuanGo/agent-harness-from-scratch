@@ -9,5 +9,16 @@ venv/
 .workbuddy-ai/
 .env
 
+# Local configuration may contain API keys
+/config.json
+/config.local.json
+
 # System files
 .DS_Store
+
+# Local traces contain prompts and tool results
+/replay*.html
+
+# Local checkpoints contain plaintext task state
+/state*.json
+/checkpoint*.json

@@ -1,0 +1,42 @@
+{
+  "verify": {
+    "description": "复核加法结果：交换两个加数再算一次",
+    "file": "verify.md"
+  },
+  "formatting": {
+    "description": "无关指南：整理输出格式",
+    "file": "formatting.md"
+  },
+  "search": {
+    "description": "无关指南：搜索资料",
+    "file": "search.md"
+  },
+  "summarize": {
+    "description": "无关指南：总结长文",
+    "file": "summarize.md"
+  },
+  "review": {
+    "description": "无关指南：审查代码",
+    "file": "review.md"
+  },
+  "translate": {
+    "description": "无关指南：翻译文本",
+    "file": "translate.md"
+  },
+  "testing": {
+    "description": "无关指南：编写测试",
+    "file": "testing.md"
+  },
+  "deploy": {
+    "description": "无关指南：发布检查",
+    "file": "deploy.md"
+  },
+  "debug": {
+    "description": "无关指南：定位故障",
+    "file": "debug.md"
+  },
+  "release": {
+    "description": "无关指南：整理变更记录",
+    "file": "release.md"
+  }
+}

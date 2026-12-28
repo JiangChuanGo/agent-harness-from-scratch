@@ -16,9 +16,9 @@
 沿用第 4、5 课的环境变量：
 
 ```bash
-export LLM_BASE_URL="https://api.deepseek.com/v1"
+export LLM_BASE_URL="https://api.deepseek.com"
 export LLM_API_KEY="sk-..."
-export LLM_MODEL="deepseek-chat"
+export LLM_MODEL="deepseek-flash"
 ```
 
 在项目根目录运行：

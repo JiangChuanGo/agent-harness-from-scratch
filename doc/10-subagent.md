@@ -15,9 +15,9 @@
 沿用前面的环境变量：
 
 ```bash
-export LLM_BASE_URL="https://api.deepseek.com/v1"
+export LLM_BASE_URL="https://api.deepseek.com"
 export LLM_API_KEY="sk-..."
-export LLM_MODEL="deepseek-chat"
+export LLM_MODEL="deepseek-flash"
 ```
 
 在项目根目录运行：
@@ -143,4 +143,4 @@ sequenceDiagram
 
 测试完全离线：通过分别替换父 Agent 和子 Agent 的 `call_model`，验证子 Agent 上下文隔离、`add` 工具调用、错误回传、步数限制、父 Agent 委派聚合以及子 Agent 失败处理，不需要真实 API Key。
 
-至此 10 个阶段完成：从最小循环一路构建到带工具、消息、真实 LLM、Tool Calling、上下文裁剪、长期记忆、权限控制、计划和子 Agent 的 harness。后续可以把这些能力整理进 `src/ezharness/`，形成完整可复用的包。
+至此 10 个阶段完成：从最小循环一路构建到带工具、消息、真实 LLM、Tool Calling、上下文裁剪、长期记忆、权限控制、计划和子 Agent 的 harness。后续可以把这些能力整理进 `src/agent_harness_from_scratch/`，形成完整可复用的包。

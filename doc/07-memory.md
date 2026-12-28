@@ -1,5 +1,7 @@
 # 第 7 步：用 Memory 让 Agent 拥有长期记忆
 
+从本课开始，调用者把自然语言任务交给 Harness。对照第 6 课的 `run(target: int)` 与本课的 `run(user_message: str, ...)`：原先程序将整数包装为计数目标，现在用户原话进入 user 消息。试着先说“请记住我喜欢简洁回答”，再开启一次新对话问“我喜欢怎样的回答？”。两次运行共用记忆文件，第二次无需提供目标数字。
+
 第 6 课的上下文工程解决的是“每次发给模型多少历史”：完整消息历史还在，但超出预算的部分不会发给模型。消息历史仍然是**短期记忆**，进程结束后就消失了。
 
 这一课的 **Memory** 解决的是“如何让 Agent 拥有长期记忆”：
@@ -16,9 +18,9 @@
 沿用前面的环境变量：
 
 ```bash
-export LLM_BASE_URL="https://api.deepseek.com/v1"
+export LLM_BASE_URL="https://api.deepseek.com"
 export LLM_API_KEY="sk-..."
-export LLM_MODEL="deepseek-chat"
+export LLM_MODEL="deepseek-flash"
 ```
 
 在项目根目录运行：

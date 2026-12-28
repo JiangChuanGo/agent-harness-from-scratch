@@ -1,5 +1,7 @@
 # 第 8 步：用 Permission 控制 Agent 的执行权限
 
+第 7 课把偏好留给下一次对话。这一课让自然语言任务作用于工作区。运行示例前先预测：同一位用户先要求创建并读取 notes.txt，再要求删除它，哪一步需要审批，哪一步会被示例策略拒绝？
+
 模型可以决定“想调用哪个工具”，但**是否真的执行**必须由 harness 决定。第 8 课给工具调用加上执行前的权限控制：
 
 - 文件工具被限制在指定工作区内，禁止绝对路径和 `..` 越界；
@@ -15,9 +17,9 @@
 沿用前面的环境变量：
 
 ```bash
-export LLM_BASE_URL="https://api.deepseek.com/v1"
+export LLM_BASE_URL="https://api.deepseek.com"
 export LLM_API_KEY="sk-..."
-export LLM_MODEL="deepseek-chat"
+export LLM_MODEL="deepseek-flash"
 ```
 
 在项目根目录运行：
