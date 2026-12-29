@@ -14,13 +14,11 @@
 
 A hands-on series that builds an agent harness in Python, starting from the simplest loop.
 
-Start with the [introduction](doc/00-intro.md) (in Chinese) for the goals and overall approach.
-
 ## Layout
 
 - `doc/`: day write-ups (in Chinese)
 - `src/days/`: self-contained runnable demo snapshots for days 1–6
-- `src/agent_harness_from_scratch/`: the complete harness assembled from day 7 onward
+- `src/agent_harness_from_scratch/`: the complete harness
 
 ## Overall interaction sequence
 
@@ -83,7 +81,7 @@ python3 -m src.days.day_05_planning.loop
 python3 -m src.days.day_06_subagent.loop
 ```
 
-The offline demo for day 1 needs no API key; `--live` and days 2–6 require an OpenAI-compatible service to be configured first. Copy the template in the project root and fill in your DeepSeek API key:
+Configure the API key as follows:
 
 ```bash
 cp config.example.json config.json
@@ -98,22 +96,6 @@ cp config.example.json config.json
   }
 }
 ```
-
-The demos for days 1–6 and the web workbench and `--live` from day 7 all read the same `config.json`. `config.json` is listed in `.gitignore` and will not be committed to Git. You can also override the config with the environment variables `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL`; restart the web service after changing the config. `config.example.json` contains placeholders only and no real key.
-
-From day 7, run `python3 -m src.agent_harness_from_scratch` and open the [local workbench](http://127.0.0.1:8765/); you can also run `python3 -m src.agent_harness_from_scratch --notes --html replay-notes.html` to generate an offline replay.
-
-Run the tests:
-
-```bash
-python3 -m unittest discover
-```
-
-## Conventions
-
-- Demo code for days 1–6 is frozen in `src/days/day_XX_topic/` and is not modified by later content.
-- The complete harness, experiment modules and web workbench for days 7–14 live in `src/agent_harness_from_scratch/`.
-- Detailed explanations live in `doc/`; the root README only provides navigation.
 
 ## License
 

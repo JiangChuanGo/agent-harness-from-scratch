@@ -14,13 +14,11 @@
 
 从最简单的循环开始，一步步用 Python 构建 Agent harness。
 
-第一次阅读请先看[导论](doc/00-intro.md)：系列目标与整体思路。
-
 ## 目录
 
 - `doc/`：每日讲解
 - `src/days/`：第 1–6 日的独立可运行演示快照
-- `src/agent_harness_from_scratch/`：第 7 日起逐步组装出的完整 harness
+- `src/agent_harness_from_scratch/`：完整 harness
 
 ## 整体交互时序
 
@@ -83,7 +81,7 @@ python3 -m src.days.day_05_planning.loop
 python3 -m src.days.day_06_subagent.loop
 ```
 
-第 1 日的离线演示不需要 API Key；加上 `--live` 以及运行第 2–6 日需要先配置 OpenAI 兼容服务。在项目根目录复制配置模板，再填写 DeepSeek API Key：
+按照下面步骤配置 API Key：
 
 ```bash
 cp config.example.json config.json
@@ -98,22 +96,6 @@ cp config.example.json config.json
   }
 }
 ```
-
-第 1–6 日的演示以及第 7 日起的 Web 工作台与 `--live` 都读取同一份 `config.json`。`config.json` 已加入 `.gitignore`，不会被提交到 Git。也可以用环境变量 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` 覆盖配置；修改配置后需要重启 Web 服务。`config.example.json` 只保留占位符，不包含真实密钥。
-
-从第 7 日起，可以运行 `python3 -m src.agent_harness_from_scratch`，打开[本地工作台](http://127.0.0.1:8765/)；也可以运行 `python3 -m src.agent_harness_from_scratch --notes --html replay-notes.html` 生成离线回放。
-
-运行测试：
-
-```bash
-python3 -m unittest discover
-```
-
-## 约定
-
-- 第 1–6 日演示代码冻结在 `src/days/day_XX_topic/`，不随后续内容修改。
-- 第 7 日起的完整 harness、实验模块和 Web 工作台位于 `src/agent_harness_from_scratch/`。
-- 详细讲解放在 `doc/`，根目录 README 只做导航。
 
 ## 许可协议
 
