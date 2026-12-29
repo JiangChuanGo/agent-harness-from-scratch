@@ -2,7 +2,7 @@
 
 我们将实现最简单的 Agent Loop，解决一个简单的任务：从 0 数到 5，完全由 LLM 驱动。
 
-示例在 [`src/days/day_01_loop/`](../src/days/day_01_loop/)。
+示例代码 [`src/days/day_01_loop/`](https://github.com/JiangChuanGo/agent-harness-from-scratch/tree/main/src/days/day_01_loop)。
 
 示例无需 LLM API key 也可以运行，默认使用一个函数模拟模型。在项目根目录运行：
 
