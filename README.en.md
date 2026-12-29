@@ -12,15 +12,15 @@
 </pre>
 </div>
 
-A hands-on course that builds an agent harness in Python, starting from the simplest loop.
+A hands-on series that builds an agent harness in Python, starting from the simplest loop.
 
-Start with the [course introduction](doc/00-intro.md) (in Chinese) for the goals, prerequisites and learning approach.
+Start with the [introduction](doc/00-intro.md) (in Chinese) for the goals and overall approach.
 
 ## Layout
 
 - `doc/`: day write-ups (in Chinese)
 - `src/days/`: self-contained runnable demo snapshots for days 1–6
-- `src/agent_harness_from_scratch/`: the complete harness assembled at the end of the course
+- `src/agent_harness_from_scratch/`: the complete harness assembled from day 7 onward
 
 ## Overall interaction sequence
 
@@ -48,68 +48,31 @@ sequenceDiagram
             A->>A: append tool message with tool_call_id
         end
     end
-    Note over A,L: Day 1: loop, messages and native Tool Calling<br/>Day 2: trim context to fit a budget<br/>Day 3: long-term memory and injection<br/>Day 4: execution permission control<br/>Day 5: planning and task tracking<br/>Day 6: sub-agent delegation<br/>Days 7-8: assemble the harness and replay<br/>Days 9-14: streaming, compaction, checkpoint, skills, MCP, evaluation
 ```
 
-## Course progress
+## Chapters
 
-| Day | Doc | Demo code |
+| Chapter | Doc | Demo code |
 | --- | --- | --- |
-| Introduction: [Course introduction](doc/00-intro.md) | [doc/00-intro.md](doc/00-intro.md) | — |
-| Day 1: [From a hardcoded loop to Tool Calling](doc/01-loop.md) | [doc/01-loop.md](doc/01-loop.md) | `src/days/day_01_loop/` |
-| Day 2: [Context Engineering](doc/02-context.md) | [doc/02-context.md](doc/02-context.md) | `src/days/day_02_context/` |
-| Day 3: [Memory (long-term memory)](doc/03-memory.md) | [doc/03-memory.md](doc/03-memory.md) | `src/days/day_03_memory/` |
-| Day 4: [Permission](doc/04-permission.md) | [doc/04-permission.md](doc/04-permission.md) | `src/days/day_04_permission/` |
-| Day 5: [Planning](doc/05-planning.md) | [doc/05-planning.md](doc/05-planning.md) | `src/days/day_05_planning/` |
-| Day 6: [SubAgent](doc/06-subagent.md) | [doc/06-subagent.md](doc/06-subagent.md) | `src/days/day_06_subagent/` |
-| Day 7: [Assemble the harness](doc/07-harness.md) | [doc/07-harness.md](doc/07-harness.md) | `src/days/day_07_harness/` |
-| Day 8: [Replay a run](doc/08-replay.md) | [doc/08-replay.md](doc/08-replay.md) | `src/agent_harness_from_scratch/` |
-| Day 9: [Streaming and live events](doc/09-streaming.md) | [doc/09-streaming.md](doc/09-streaming.md) | `src/agent_harness_from_scratch/streaming.py` |
-| Day 10: [Token budget and context compaction](doc/10-context-budget.md) | [doc/10-context-budget.md](doc/10-context-budget.md) | `src/agent_harness_from_scratch/context_budget.py` |
-| Day 11: [Session, checkpoint and resume](doc/11-checkpoint.md) | [doc/11-checkpoint.md](doc/11-checkpoint.md) | `src/agent_harness_from_scratch/checkpoint.py` |
-| Day 12: [Skills and progressive loading](doc/12-skills.md) | [doc/12-skills.md](doc/12-skills.md) | `src/agent_harness_from_scratch/skills.py` |
-| Day 13: [External tools via MCP](doc/13-mcp.md) | [doc/13-mcp.md](doc/13-mcp.md) | `src/agent_harness_from_scratch/mcp_tools.py` |
-| Day 14: [Evaluation and behavior regression](doc/14-evaluation.md) | [doc/14-evaluation.md](doc/14-evaluation.md) | `src/agent_harness_from_scratch/evaluation.py` |
-
-## Learning path
-
-From day 7, run `python3 -m src.agent_harness_from_scratch` and open the [local workbench](http://127.0.0.1:8765/). Run a task on the left and select an arrow on the right to inspect messages and context changes. Press Ctrl+C to stop. In “Free task” mode, chat history, the sequence diagram and `memory.json` accumulate across turns; send `/clear` to clear the chat, context and timeline without rolling back changes to `memory.json` and other files.
-
-The Settings dialog adjusts the Context message limit, streaming mode, structured-fact compaction (limit/reserve), and pause-after-N-rounds. The left panel provides pause/resume, skill catalog and approved local MCP service selectors, and an evaluation-set runner. The [Days 9–14 outline](doc/09-14-outline.md) keeps the design conventions and acceptance criteria (in Chinese).
-
-Day 1 starts from the hardcoded loop and adds model decisions, messages, a real LLM and native Tool Calling; `add_one` adds 1, `add_two` adds 2, and the model chooses between them. The offline demo needs no API key, and `--live` switches to a real model. Day 2 separates full history from the sent context. Day 3 introduces free-form user requests through preference recall. Day 4 acts on workspace files. Days 5–6 use arithmetic to make planning and delegation easy to verify. Try the combined memory and file-reading task with `python3 -m src.agent_harness_from_scratch --notes --html replay-notes.html`. The final labs combine these features in [one loop](src/agent_harness_from_scratch/loop.py).
-
-- [7 · Assemble the harness](doc/07-harness.md)
-- [8 · Replay a run](doc/08-replay.md)
-- [9 · Streaming](doc/09-streaming.md)
-- [10 · Context budget](doc/10-context-budget.md)
-- [11 · Checkpoint and resume](doc/11-checkpoint.md)
-- [12 · Skills](doc/12-skills.md)
-- [13 · MCP tools](doc/13-mcp.md)
-- [14 · Evaluation](doc/14-evaluation.md)
-
-Run the offline example and open the generated HTML locally. The expected answer is 14. The trace contains plaintext messages and tool data.
-
-```bash
-python3 -m src.agent_harness_from_scratch --html replay.html
-python3 -m unittest discover
-```
-
-Offline commands for days 9–14:
-
-```bash
-python3 -m src.agent_harness_from_scratch --stream --html replay-stream.html
-python3 -m src.agent_harness_from_scratch --budget 5 --compact --html replay-compact.html
-python3 -m src.agent_harness_from_scratch --checkpoint state.json --stop-after 2
-python3 -m src.agent_harness_from_scratch --resume state.json
-python3 -m src.agent_harness_from_scratch --scenario skills --html replay-skills.html
-python3 -m src.agent_harness_from_scratch --scenario mcp --html replay-mcp.html
-python3 -m src.agent_harness_from_scratch.evaluation --json report.json
-```
+| Introduction | [Building an Agent Harness from Scratch](doc/00-intro.md) | — |
+| Day 1 | [From a hardcoded loop to native Tool Calling](doc/01-loop.md) | `src/days/day_01_loop/` |
+| Day 2 | [Context Engineering](doc/02-context.md) | `src/days/day_02_context/` |
+| Day 3 | [Long-term Memory for the Agent](doc/03-memory.md) | `src/days/day_03_memory/` |
+| Day 4 | [Controlling Agent Permissions](doc/04-permission.md) | `src/days/day_04_permission/` |
+| Day 5 | [Multi-step Tasks with Planning](doc/05-planning.md) | `src/days/day_05_planning/` |
+| Day 6 | [Task Delegation and Collaboration with SubAgents](doc/06-subagent.md) | `src/days/day_06_subagent/` |
+| Day 7 | [Running Main and Subtasks in One Loop](doc/07-harness.md) | `src/days/day_07_harness/` |
+| Day 8 | [What Does the Model Actually See?](doc/08-replay.md) | `src/agent_harness_from_scratch/` |
+| Day 9 | [Streaming and Live Events](doc/09-streaming.md) | `src/agent_harness_from_scratch/streaming.py` |
+| Day 10 | [Token Budget and Context Compaction](doc/10-context-budget.md) | `src/agent_harness_from_scratch/context_budget.py` |
+| Day 11 | [Session, Checkpoint and Resume](doc/11-checkpoint.md) | `src/agent_harness_from_scratch/checkpoint.py` |
+| Day 12 | [Skills and Progressive Loading](doc/12-skills.md) | `src/agent_harness_from_scratch/skills.py` |
+| Day 13 | [External Tools via MCP](doc/13-mcp.md) | `src/agent_harness_from_scratch/mcp_tools.py` |
+| Day 14 | [Evaluation and Behavior Regression](doc/14-evaluation.md) | `src/agent_harness_from_scratch/evaluation.py` |
 
 ## Running
 
-Requires Python 3.10+ with no third-party dependencies. Run from the project root:
+Requires Python 3.10+ with no third-party dependencies. Run the demos for days 1–6 from the project root:
 
 ```bash
 python3 -m src.days.day_01_loop.loop
@@ -138,25 +101,19 @@ cp config.example.json config.json
 
 The demos for days 1–6 and the web workbench and `--live` from day 7 all read the same `config.json`. `config.json` is listed in `.gitignore` and will not be committed to Git. You can also override the config with the environment variables `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL`; restart the web service after changing the config. `config.example.json` contains placeholders only and no real key.
 
-See [doc/01-loop.md](doc/01-loop.md), [doc/02-context.md](doc/02-context.md), [doc/03-memory.md](doc/03-memory.md), [doc/04-permission.md](doc/04-permission.md), [doc/05-planning.md](doc/05-planning.md), [doc/06-subagent.md](doc/06-subagent.md), [doc/07-harness.md](doc/07-harness.md), [doc/08-replay.md](doc/08-replay.md), and the day 9–14 docs for details.
+From day 7, run `python3 -m src.agent_harness_from_scratch` and open the [local workbench](http://127.0.0.1:8765/); you can also run `python3 -m src.agent_harness_from_scratch --notes --html replay-notes.html` to generate an offline replay.
 
-Run the integration tests:
+Run the tests:
 
 ```bash
 python3 -m unittest discover
-python3 -m unittest src.agent_harness_from_scratch.test_streaming
-python3 -m unittest src.agent_harness_from_scratch.test_context_budget
-python3 -m unittest src.agent_harness_from_scratch.test_checkpoint
-python3 -m unittest src.agent_harness_from_scratch.test_skills
-python3 -m unittest src.agent_harness_from_scratch.test_mcp
-python3 -m unittest src.agent_harness_from_scratch.test_evaluation
 ```
 
 ## Conventions
 
-- Demo code for days 1–6 is frozen in `src/days/day_XX_topic/` and is not modified by later days.
+- Demo code for days 1–6 is frozen in `src/days/day_XX_topic/` and is not modified by later content.
 - The complete harness, experiment modules and web workbench for days 7–14 live in `src/agent_harness_from_scratch/`.
-- Detailed explanations live in `doc/`; the root README only provides course navigation.
+- Detailed explanations live in `doc/`; the root README only provides navigation.
 
 ## License
 

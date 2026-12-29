@@ -12,15 +12,15 @@
 </pre>
 </div>
 
-从最简单的循环开始，一步步用 Python 构建 Agent harness 的学习课程。
+从最简单的循环开始，一步步用 Python 构建 Agent harness。
 
-第一次阅读请先看[课程导论](doc/00-intro.md)：课程目的、先决要求与整体学习思路。
+第一次阅读请先看[导论](doc/00-intro.md)：系列目标与整体思路。
 
 ## 目录
 
 - `doc/`：每日讲解
 - `src/days/`：第 1–6 日的独立可运行演示快照
-- `src/agent_harness_from_scratch/`：课程后期整理出的完整 harness
+- `src/agent_harness_from_scratch/`：第 7 日起逐步组装出的完整 harness
 
 ## 整体交互时序
 
@@ -48,68 +48,31 @@ sequenceDiagram
             A->>A: 追加带 tool_call_id 的 tool 消息
         end
     end
-    Note over A,L: 第 1 日：循环、消息与原生 Tool Calling<br/>第 2 日：按预算裁剪上下文<br/>第 3 日：长期记忆与记忆注入<br/>第 4 日：执行权限控制<br/>第 5 日：计划与任务跟踪<br/>第 6 日：子 Agent 任务委派<br/>第 7-8 日：组合 Harness 与交互回放<br/>第 9-14 日：流式、压缩、恢复、技能、MCP 与评测
 ```
 
-## 课程进度
+## 章节
 
-| 课程 | 文档 | 演示代码 |
+| 章节 | 文档 | 演示代码 |
 | --- | --- | --- |
-| 导论：[课程导论](doc/00-intro.md) | [doc/00-intro.md](doc/00-intro.md) | — |
-| 第 1 天：[从硬编码循环到 Tool Calling](doc/01-loop.md) | [doc/01-loop.md](doc/01-loop.md) | `src/days/day_01_loop/` |
-| 第 2 天：[上下文工程](doc/02-context.md) | [doc/02-context.md](doc/02-context.md) | `src/days/day_02_context/` |
-| 第 3 天：[Memory（长期记忆）](doc/03-memory.md) | [doc/03-memory.md](doc/03-memory.md) | `src/days/day_03_memory/` |
-| 第 4 天：[Permission](doc/04-permission.md) | [doc/04-permission.md](doc/04-permission.md) | `src/days/day_04_permission/` |
-| 第 5 天：[Planning](doc/05-planning.md) | [doc/05-planning.md](doc/05-planning.md) | `src/days/day_05_planning/` |
-| 第 6 天：[SubAgent](doc/06-subagent.md) | [doc/06-subagent.md](doc/06-subagent.md) | `src/days/day_06_subagent/` |
-| 第 7 天：[组装 Harness](doc/07-harness.md) | [doc/07-harness.md](doc/07-harness.md) | `src/days/day_07_harness/` |
-| 第 8 天：[交互回放](doc/08-replay.md) | [doc/08-replay.md](doc/08-replay.md) | `src/agent_harness_from_scratch/` |
-| 第 9 天：[Streaming 与实时信息流](doc/09-streaming.md) | [doc/09-streaming.md](doc/09-streaming.md) | `src/agent_harness_from_scratch/streaming.py` |
-| 第 10 天：[Token 预算与上下文压缩](doc/10-context-budget.md) | [doc/10-context-budget.md](doc/10-context-budget.md) | `src/agent_harness_from_scratch/context_budget.py` |
-| 第 11 天：[Session、Checkpoint 与中断恢复](doc/11-checkpoint.md) | [doc/11-checkpoint.md](doc/11-checkpoint.md) | `src/agent_harness_from_scratch/checkpoint.py` |
-| 第 12 天：[Skills 与渐进式加载](doc/12-skills.md) | [doc/12-skills.md](doc/12-skills.md) | `src/agent_harness_from_scratch/skills.py` |
-| 第 13 天：[通过 MCP 接入外部工具](doc/13-mcp.md) | [doc/13-mcp.md](doc/13-mcp.md) | `src/agent_harness_from_scratch/mcp_tools.py` |
-| 第 14 天：[Evaluation 与行为回归](doc/14-evaluation.md) | [doc/14-evaluation.md](doc/14-evaluation.md) | `src/agent_harness_from_scratch/evaluation.py` |
-
-## 学习路线与综合实验
-
-从第 7 日开始，在项目根目录运行 `python3 -m src.agent_harness_from_scratch`，打开[本地工作台](http://127.0.0.1:8765/)。左侧切换笔记、算术、技能复核、MCP 外部工具或真实模型任务，右侧点击时序箭头，查看每轮消息和上下文变化。用 Ctrl+C 停止服务。“自由任务”会累积同一会话的对话记录、时序图和 `memory.json`；输入 `/clear` 可清空聊天记录、Context 和时序图，但不会撤销 `memory.json` 等文件的修改。
-
-右上角“设置”可调整 Context 消息上限、流式模式、结构化事实压缩及其输入上限/预留量、完成 N 轮后暂停；左侧提供“暂停/恢复任务”、技能目录、获准的本地服务以及评测集选择和运行入口。第 9–14 日的[编写大纲](doc/09-14-outline.md)保留了设计约定与验收标准。
-
-- **第 1 日**从硬编码循环出发，依次加入模型决策、消息、真实大模型与原生 Tool Calling；`add_one` 只负责加 1，`add_two` 负责加 2，由模型按剩余距离选择工具。离线演示不需要 API Key，`--live` 可切换真实模型。
-- **第 2 日**把完整历史与发送上下文分开，按预算保留最近的完整工具调用组。
-- **第 3 日是第一个非算术任务**。入口接受用户原话，用两次对话学习保存和回忆偏好。第 4 日让用户用自然语言操作工作区文件。
-- **第 5–6 日**用可核对结果的算术题分别观察计划和委派。第 7 日再用同一个循环处理日常任务与计算任务。
-- **[第 7 日 · 组装 Harness](doc/07-harness.md)** 在[同一个循环](src/days/day_07_harness/loop.py)中组合这些能力。
-- **[第 8 日 · 交互回放](doc/08-replay.md)** 逐步检查 Client、Harness、LLM 和工具之间的消息，复现上下文裁剪导致的失败。
-- **第 9–10 日**把模型回复拆成分片实时展示，并在输入预算内按完整调用组裁剪、用结构化事实补回关键结果。
-- **第 11–12 日**保存与恢复任务状态，以及只注入技能目录、按需读取指南正文。
-- **第 13–14 日**通过本地 MCP 服务接入受控外部工具，并用离线评测集检查能力、行为约束与成本。
-
-先体验最终效果。以下命令无需 API Key，笔记示例输出待办首行，算术示例输出 14。用浏览器打开生成的 HTML，在算术回放中跳到事件 30 对照 History 和 Context。回放含明文消息及工具数据，分享前请脱敏。
-
-```bash
-python3 -m src.agent_harness_from_scratch --notes --html replay-notes.html
-python3 -m src.agent_harness_from_scratch --html replay.html
-python3 -m unittest discover
-```
-
-第 9–14 日的离线实验命令：
-
-```bash
-python3 -m src.agent_harness_from_scratch --stream --html replay-stream.html
-python3 -m src.agent_harness_from_scratch --budget 5 --compact --html replay-compact.html
-python3 -m src.agent_harness_from_scratch --checkpoint state.json --stop-after 2
-python3 -m src.agent_harness_from_scratch --resume state.json
-python3 -m src.agent_harness_from_scratch --scenario skills --html replay-skills.html
-python3 -m src.agent_harness_from_scratch --scenario mcp --html replay-mcp.html
-python3 -m src.agent_harness_from_scratch.evaluation --json report.json
-```
+| 导论 | [从零构建 Agent Harness](doc/00-intro.md) | — |
+| 第 1 天 | [从硬编码循环到原生 Tool Calling](doc/01-loop.md) | `src/days/day_01_loop/` |
+| 第 2 天 | [上下文工程](doc/02-context.md) | `src/days/day_02_context/` |
+| 第 3 天 | [用 Memory 让 Agent 拥有长期记忆](doc/03-memory.md) | `src/days/day_03_memory/` |
+| 第 4 天 | [用 Permission 控制 Agent 的执行权限](doc/04-permission.md) | `src/days/day_04_permission/` |
+| 第 5 天 | [用 Planning 完成复杂的多步骤任务](doc/05-planning.md) | `src/days/day_05_planning/` |
+| 第 6 天 | [用 SubAgent 实现任务委派与协作](doc/06-subagent.md) | `src/days/day_06_subagent/` |
+| 第 7 天 | [用同一个循环运行主任务和子任务](doc/07-harness.md) | `src/days/day_07_harness/` |
+| 第 8 天 | [模型到底看到了什么？](doc/08-replay.md) | `src/agent_harness_from_scratch/` |
+| 第 9 天 | [Streaming 与实时信息流](doc/09-streaming.md) | `src/agent_harness_from_scratch/streaming.py` |
+| 第 10 天 | [Token 预算与上下文压缩](doc/10-context-budget.md) | `src/agent_harness_from_scratch/context_budget.py` |
+| 第 11 天 | [Session、Checkpoint 与中断恢复](doc/11-checkpoint.md) | `src/agent_harness_from_scratch/checkpoint.py` |
+| 第 12 天 | [Skills 与渐进式加载](doc/12-skills.md) | `src/agent_harness_from_scratch/skills.py` |
+| 第 13 天 | [通过 MCP 接入外部工具](doc/13-mcp.md) | `src/agent_harness_from_scratch/mcp_tools.py` |
+| 第 14 天 | [Evaluation 与行为回归](doc/14-evaluation.md) | `src/agent_harness_from_scratch/evaluation.py` |
 
 ## 运行
 
-需要 Python 3.10+，无第三方依赖。在项目根目录执行：
+需要 Python 3.10+，无第三方依赖。在项目根目录执行第 1–6 日的演示：
 
 ```bash
 python3 -m src.days.day_01_loop.loop
@@ -138,25 +101,19 @@ cp config.example.json config.json
 
 第 1–6 日的演示以及第 7 日起的 Web 工作台与 `--live` 都读取同一份 `config.json`。`config.json` 已加入 `.gitignore`，不会被提交到 Git。也可以用环境变量 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` 覆盖配置；修改配置后需要重启 Web 服务。`config.example.json` 只保留占位符，不包含真实密钥。
 
-详细说明见 [doc/01-loop.md](doc/01-loop.md)、[doc/02-context.md](doc/02-context.md)、[doc/03-memory.md](doc/03-memory.md)、[doc/04-permission.md](doc/04-permission.md)、[doc/05-planning.md](doc/05-planning.md)、[doc/06-subagent.md](doc/06-subagent.md)、[doc/07-harness.md](doc/07-harness.md)、[doc/08-replay.md](doc/08-replay.md) 以及第 9–14 日文档。
+从第 7 日起，可以运行 `python3 -m src.agent_harness_from_scratch`，打开[本地工作台](http://127.0.0.1:8765/)；也可以运行 `python3 -m src.agent_harness_from_scratch --notes --html replay-notes.html` 生成离线回放。
 
-运行集成测试：
+运行测试：
 
 ```bash
 python3 -m unittest discover
-python3 -m unittest src.agent_harness_from_scratch.test_streaming
-python3 -m unittest src.agent_harness_from_scratch.test_context_budget
-python3 -m unittest src.agent_harness_from_scratch.test_checkpoint
-python3 -m unittest src.agent_harness_from_scratch.test_skills
-python3 -m unittest src.agent_harness_from_scratch.test_mcp
-python3 -m unittest src.agent_harness_from_scratch.test_evaluation
 ```
 
 ## 约定
 
-- 第 1–6 日演示代码冻结在 `src/days/day_XX_topic/`，不随后续课程修改。
+- 第 1–6 日演示代码冻结在 `src/days/day_XX_topic/`，不随后续内容修改。
 - 第 7 日起的完整 harness、实验模块和 Web 工作台位于 `src/agent_harness_from_scratch/`。
-- 详细讲解放在 `doc/`，根目录 README 只做课程导航。
+- 详细讲解放在 `doc/`，根目录 README 只做导航。
 
 ## 许可协议
 
