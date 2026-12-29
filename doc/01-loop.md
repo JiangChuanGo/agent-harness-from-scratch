@@ -52,22 +52,25 @@ def mock_model(count: int, target: int) -> str:
 ```python
 def run(target: int, max_steps: int = 10) -> int:
     count = 0
-    for _ in range(max_steps):
+    for step in range(1, max_steps + 1):
         action = mock_model(count, target)
 
         if action == "done":
             return count
+        # assert(action == "add_one")
         # 由 harness 执行动作，下一轮模型会看到新的 count。
         count += 1
+
+    raise RuntimeError(f"已用完 {max_steps} 轮，尚未收到 done（count={count}）")
 ```
 
 这个 `run()` 已经是最小的 harness：
 
 1. 持有状态 `count`，初始值为 0；
 2. 每轮调用模型做决策，模型只会返回 `add_one` 或 `done`；
-3. 返回 `done` 就结束循环并返回当前计数；返回 `add_one` 就给 `count` 加 1。
+3. 返回 `done` 就结束循环并返回当前计数；返回 `add_one` 就给 `count` 加 1；遇到未知动作时，实际代码会抛出 `ValueError`；
 
-注意到循环受到 `max_steps` 限制，即使模型一直不说 `done`，也不会变成死循环，前面提到 LLM 的输出存在一定的随机性，特别是复杂的条件判定可能出现幻觉，harness 需要为这种情况兜底（实际代码在超过 `max_steps` 后会抛出异常）。
+注意到循环受到 `max_steps` 限制，即使模型一直不说 `done`，也不会变成死循环，前面提到 LLM 的输出存在一定的随机性，特别是复杂的条件判定可能出现幻觉，harness 需要为这种情况兜底。
 
 ## 3. 第一个 Tool
 
@@ -111,15 +114,20 @@ def execute_tool(name: str, count: int, arguments: dict[str, int]) -> int:
 ```python
 def run(target: int, max_steps: int = 10) -> int:
     count = 0
-    for _ in range(max_steps):
+    for step in range(1, max_steps + 1):
         assistant = mock_model(count, target)
+        # assistant 结构类似 {"tool": "add_one", "arguments": {}}
         name = assistant["tool"]
         arguments = assistant["arguments"]
 
         if name == "done":
             return count
 
+        # name == "add_one" or name == "add_two"
+        # 由 harness 执行动作，下一轮模型会看到新的 count。
         count = execute_tool(name, count, arguments)
+
+    raise RuntimeError(f"已用完 {max_steps} 轮，尚未收到 done（count={count}）")
 ```
 
 循环里不再出现具体的动作，只剩下“决策 → 执行 → 更新状态”。模型提议，harness 执行：工具是否合法、如何执行、状态怎么更新，都由 harness 决定。后续加入 `read_file`、`run_shell`、`search`，harness 的这个核心循环也不会有太大变化。
@@ -154,7 +162,19 @@ messages = [
 
 消息历史就是 harness 维护的状态。
 
-工具执行出错时，不必让 harness 抛出异常。harness 可以捕获错误后，把 `错误：...` 作为工具结果写回历史，模型下一轮就能看到错误并尝试修正。
+工具执行出错时，不必让 harness 抛出异常。harness 可以捕获 `ValueError` 后，把 `错误：...` 作为工具结果写回历史，模型下一轮就能看到错误并尝试修正：
+
+```python
+try:
+    count = execute_tool(name, count, arguments)
+except ValueError as exc:
+    messages.append({
+        "role": "tool",
+        "tool_call_id": tool_call_id,
+        "content": f"错误：{exc}",
+    })
+    continue
+```
 
 ## 5. 接入真实大模型
 
@@ -167,15 +187,17 @@ messages = [
 
 如何请求 LLM API 不是目前的目标，这里不再赘述。
 
-如果模型只返回纯文本动作，就需要提示词约定加解析：
+如果模型只返回纯文本动作，就需要提示词约定加解析校验：
 
 ```python
 def parse_action(text: str) -> str:
     action = text.strip().strip("`").strip().lower()
+    if action not in {"add_one", "add_two", "done"}:
+        raise ValueError(f"模型返回了无法识别的动作：{text!r}")
     return action
 ```
 
-真实模型不一定每次都严格遵循格式，可能回复 `"maybe"` 或一整段解释。解析后还需要检查动作是否在允许的集合 `{"add_one", "add_two", "done"}` 中；更稳妥的做法是捕获非法回复，把模型原始回复追加为 `assistant` 消息，再追加一条纠正消息要求它重试。
+真实模型不一定每次都严格遵循格式，可能回复 `"maybe"` 或一整段解释。更稳妥的做法是捕获解析错误，把模型原始回复追加为 `assistant` 消息，再追加一条纠正消息要求它重试。
 
 ## 6. 引入原生 Tool Calling 协议
 
