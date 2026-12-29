@@ -1,4 +1,4 @@
-# 9 日从零实现 harness：Streaming 与实时信息流
+# 第 9 天：Streaming 与实时信息流
 
 在项目根目录运行下面的命令，再用浏览器打开生成的 HTML。
 

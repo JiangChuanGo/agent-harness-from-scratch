@@ -57,20 +57,20 @@ sequenceDiagram
 | 课程 | 文档 | 演示代码 |
 | --- | --- | --- |
 | 导论：[课程导论](doc/00-intro.md) | [doc/00-intro.md](doc/00-intro.md) | — |
-| 1 日从零实现 harness：[从硬编码循环到 Tool Calling](doc/01-loop.md) | [doc/01-loop.md](doc/01-loop.md) | `src/days/day_01_loop/` |
-| 2 日从零实现 harness：[上下文工程](doc/02-context.md) | [doc/02-context.md](doc/02-context.md) | `src/days/day_02_context/` |
-| 3 日从零实现 harness：[Memory（长期记忆）](doc/03-memory.md) | [doc/03-memory.md](doc/03-memory.md) | `src/days/day_03_memory/` |
-| 4 日从零实现 harness：[Permission](doc/04-permission.md) | [doc/04-permission.md](doc/04-permission.md) | `src/days/day_04_permission/` |
-| 5 日从零实现 harness：[Planning](doc/05-planning.md) | [doc/05-planning.md](doc/05-planning.md) | `src/days/day_05_planning/` |
-| 6 日从零实现 harness：[SubAgent](doc/06-subagent.md) | [doc/06-subagent.md](doc/06-subagent.md) | `src/days/day_06_subagent/` |
-| 7 日从零实现 harness：[组装 Harness](doc/07-harness.md) | [doc/07-harness.md](doc/07-harness.md) | `src/days/day_07_harness/` |
-| 8 日从零实现 harness：[交互回放](doc/08-replay.md) | [doc/08-replay.md](doc/08-replay.md) | `src/agent_harness_from_scratch/` |
-| 9 日从零实现 harness：[Streaming 与实时信息流](doc/09-streaming.md) | [doc/09-streaming.md](doc/09-streaming.md) | `src/agent_harness_from_scratch/streaming.py` |
-| 10 日从零实现 harness：[Token 预算与上下文压缩](doc/10-context-budget.md) | [doc/10-context-budget.md](doc/10-context-budget.md) | `src/agent_harness_from_scratch/context_budget.py` |
-| 11 日从零实现 harness：[Session、Checkpoint 与中断恢复](doc/11-checkpoint.md) | [doc/11-checkpoint.md](doc/11-checkpoint.md) | `src/agent_harness_from_scratch/checkpoint.py` |
-| 12 日从零实现 harness：[Skills 与渐进式加载](doc/12-skills.md) | [doc/12-skills.md](doc/12-skills.md) | `src/agent_harness_from_scratch/skills.py` |
-| 13 日从零实现 harness：[通过 MCP 接入外部工具](doc/13-mcp.md) | [doc/13-mcp.md](doc/13-mcp.md) | `src/agent_harness_from_scratch/mcp_tools.py` |
-| 14 日从零实现 harness：[Evaluation 与行为回归](doc/14-evaluation.md) | [doc/14-evaluation.md](doc/14-evaluation.md) | `src/agent_harness_from_scratch/evaluation.py` |
+| 第 1 天：[从硬编码循环到 Tool Calling](doc/01-loop.md) | [doc/01-loop.md](doc/01-loop.md) | `src/days/day_01_loop/` |
+| 第 2 天：[上下文工程](doc/02-context.md) | [doc/02-context.md](doc/02-context.md) | `src/days/day_02_context/` |
+| 第 3 天：[Memory（长期记忆）](doc/03-memory.md) | [doc/03-memory.md](doc/03-memory.md) | `src/days/day_03_memory/` |
+| 第 4 天：[Permission](doc/04-permission.md) | [doc/04-permission.md](doc/04-permission.md) | `src/days/day_04_permission/` |
+| 第 5 天：[Planning](doc/05-planning.md) | [doc/05-planning.md](doc/05-planning.md) | `src/days/day_05_planning/` |
+| 第 6 天：[SubAgent](doc/06-subagent.md) | [doc/06-subagent.md](doc/06-subagent.md) | `src/days/day_06_subagent/` |
+| 第 7 天：[组装 Harness](doc/07-harness.md) | [doc/07-harness.md](doc/07-harness.md) | `src/days/day_07_harness/` |
+| 第 8 天：[交互回放](doc/08-replay.md) | [doc/08-replay.md](doc/08-replay.md) | `src/agent_harness_from_scratch/` |
+| 第 9 天：[Streaming 与实时信息流](doc/09-streaming.md) | [doc/09-streaming.md](doc/09-streaming.md) | `src/agent_harness_from_scratch/streaming.py` |
+| 第 10 天：[Token 预算与上下文压缩](doc/10-context-budget.md) | [doc/10-context-budget.md](doc/10-context-budget.md) | `src/agent_harness_from_scratch/context_budget.py` |
+| 第 11 天：[Session、Checkpoint 与中断恢复](doc/11-checkpoint.md) | [doc/11-checkpoint.md](doc/11-checkpoint.md) | `src/agent_harness_from_scratch/checkpoint.py` |
+| 第 12 天：[Skills 与渐进式加载](doc/12-skills.md) | [doc/12-skills.md](doc/12-skills.md) | `src/agent_harness_from_scratch/skills.py` |
+| 第 13 天：[通过 MCP 接入外部工具](doc/13-mcp.md) | [doc/13-mcp.md](doc/13-mcp.md) | `src/agent_harness_from_scratch/mcp_tools.py` |
+| 第 14 天：[Evaluation 与行为回归](doc/14-evaluation.md) | [doc/14-evaluation.md](doc/14-evaluation.md) | `src/agent_harness_from_scratch/evaluation.py` |
 
 ## 学习路线与综合实验
 

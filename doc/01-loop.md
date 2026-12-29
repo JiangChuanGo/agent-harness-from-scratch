@@ -1,4 +1,4 @@
-# 1 日从零实现 harness：从硬编码循环到原生 Tool Calling
+# 第 1 天：从硬编码循环到原生 Tool Calling
 
 这一日把 Agent harness 最核心的一段路一次走完：从最简单的硬编码循环开始，把决策交给大模型，再用消息记录每一轮，最后引入原生 Tool Calling，让模型自主选择 `add_one` 或 `add_two` 完成计数任务。
 

@@ -1,4 +1,4 @@
-# 11 日从零实现 harness：Session、Checkpoint 与中断恢复
+# 第 11 天：Session、Checkpoint 与中断恢复
 
 先做一次预测：主任务收到 `part=5` 后进程退出。如果直接从头重跑，会发生什么？如果只保存 `history`，恢复后又会缺什么？
 

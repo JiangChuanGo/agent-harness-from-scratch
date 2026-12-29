@@ -1,4 +1,4 @@
-# 14 日从零实现 harness：Evaluation 与行为回归
+# 第 14 天：Evaluation 与行为回归
 
 首次阅读先运行 `python3 -m src.agent_harness_from_scratch.evaluation --case direct_guess`。观察答案 14 为什么能通过答案检查，却没有通过委派次数检查，再进入完整用例集。
 
