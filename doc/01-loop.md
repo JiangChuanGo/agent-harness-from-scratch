@@ -132,7 +132,7 @@ def run(target: int, max_steps: int = 10) -> int:
 
 循环里不再出现具体的动作，只剩下“决策 → 执行 → 更新状态”。模型提议，harness 执行：工具是否合法、如何执行、状态怎么更新，都由 harness 决定。后续加入 `read_file`、`run_shell`、`search`，harness 的这个核心循环也不会有太大变化。
 
-## 4. 用消息记录每一轮
+## 4. 记录历史消息
 
 真实的 LLM 决策，需要根据对话记录了解当前到底在做什么。Harness 需要将每一轮交互记录下来，就像聊天软件中的记录一样。对话中存在以下 4 种角色：
 
@@ -176,7 +176,7 @@ except ValueError as exc:
     continue
 ```
 
-## 5. 接入真实大模型
+## 5. 接入大模型
 
 接入真实模型时，harness 的结构不变，只是把 `mock_model()` 换成 HTTP 请求。[`client.py`](../src/days/day_01_loop/client.py) 只使用 Python 标准库请求 OpenAI 兼容的 Chat Completions API：
 
@@ -199,7 +199,7 @@ def parse_action(text: str) -> str:
 
 真实模型不一定每次都严格遵循格式，可能回复 `"maybe"` 或一整段解释。更稳妥的做法是捕获解析错误，把模型原始回复追加为 `assistant` 消息，再追加一条纠正消息要求它重试。
 
-## 6. 引入原生 Tool Calling 协议
+## 6. 支持 Tool Calling 协议
 
 前文其实简化了 LLM 调用工具的过程，现代 LLM API 对工具调用有一套事实协议，主要包括 3 部分：
 1. 必须先以 Json 格式通知 LLM 所有可用工具信息，如 名称、功能、参数等；
