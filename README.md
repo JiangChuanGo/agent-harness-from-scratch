@@ -17,7 +17,7 @@
 ## 目录
 
 - `doc/`：每日讲解
-- `src/days/`：第 1–6 日的独立可运行演示快照
+- `src/days/`：示例代码
 - `src/agent_harness_from_scratch/`：完整 harness
 
 ## 整体交互时序
@@ -70,7 +70,7 @@ sequenceDiagram
 
 ## 运行
 
-需要 Python 3.10+，无第三方依赖。在项目根目录执行第 1–6 日的演示：
+Python 3.10+，在项目根目录执行：
 
 ```bash
 python3 -m src.days.day_01_loop.loop
@@ -81,7 +81,7 @@ python3 -m src.days.day_05_planning.loop
 python3 -m src.days.day_06_subagent.loop
 ```
 
-按照下面步骤配置 API Key：
+按照下面步骤配置 OpenAI 兼容的 API Key：
 
 ```bash
 cp config.example.json config.json

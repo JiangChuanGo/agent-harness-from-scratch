@@ -17,7 +17,7 @@ A hands-on series that builds an agent harness in Python, starting from the simp
 ## Layout
 
 - `doc/`: day write-ups (in Chinese)
-- `src/days/`: self-contained runnable demo snapshots for days 1–6
+- `src/days/`: example code
 - `src/agent_harness_from_scratch/`: the complete harness
 
 ## Overall interaction sequence
@@ -70,7 +70,7 @@ sequenceDiagram
 
 ## Running
 
-Requires Python 3.10+ with no third-party dependencies. Run the demos for days 1–6 from the project root:
+Python 3.10+. Run from the project root:
 
 ```bash
 python3 -m src.days.day_01_loop.loop
@@ -81,7 +81,7 @@ python3 -m src.days.day_05_planning.loop
 python3 -m src.days.day_06_subagent.loop
 ```
 
-Configure the API key as follows:
+Configure an OpenAI-compatible API key as follows:
 
 ```bash
 cp config.example.json config.json
