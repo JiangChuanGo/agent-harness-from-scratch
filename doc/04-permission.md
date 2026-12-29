@@ -1,8 +1,8 @@
-# 第 4 课：用 Permission 控制 Agent 的执行权限
+# 4 日从零实现 harness：用 Permission 控制 Agent 的执行权限
 
-第 3 课把偏好留给下一次对话。这一课让自然语言任务作用于工作区。运行示例前先预测：同一位用户先要求创建并读取 notes.txt，再要求删除它，哪一步需要审批，哪一步会被示例策略拒绝？
+第 3 日把偏好留给下一次对话。这一日让自然语言任务作用于工作区。运行示例前先预测：同一位用户先要求创建并读取 notes.txt，再要求删除它，哪一步需要审批，哪一步会被示例策略拒绝？
 
-模型可以决定“想调用哪个工具”，但**是否真的执行**必须由 harness 决定。本课给工具调用加上执行前的权限控制：
+模型可以决定“想调用哪个工具”，但**是否真的执行**必须由 harness 决定。本日给工具调用加上执行前的权限控制：
 
 - 文件工具被限制在指定工作区内，禁止绝对路径和 `..` 越界；
 - 读操作自动允许，写/删除操作必须经过审批回调；
@@ -10,7 +10,7 @@
 - 被拒绝的调用不会让循环崩溃，而是把 `错误：...` 作为工具结果回传给模型；
 - 每次权限决策都记录到 `events`，便于审计。
 
-本课完整示例在 [`src/lessons/lesson_04_permission/`](../src/lessons/lesson_04_permission/)。
+本日完整示例在 [`src/days/day_04_permission/`](../src/days/day_04_permission/)。
 
 ## 1. 配置模型
 
@@ -25,7 +25,7 @@ export LLM_MODEL="deepseek-flash"
 在项目根目录运行：
 
 ```bash
-python3 -m src.lessons.lesson_04_permission.loop
+python3 -m src.days.day_04_permission.loop
 ```
 
 演示使用临时工作区，审批回调允许 `write_file`、拒绝 `delete_file`。输出类似（模型具体调用可能不同）：
@@ -108,7 +108,7 @@ PATH_TOOLS = {"read_file", "write_file", "delete_file"}
 
 ## 5. Agent 与 LLM 的交互时序
 
-把本课放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
+把本日放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
 
 ```mermaid
 sequenceDiagram
@@ -132,9 +132,9 @@ sequenceDiagram
             A->>A: 追加工具观察消息
         end
     end
-    Note over A,L: 第 1 课：循环、消息与原生 Tool Calling<br/>第 2 课：按预算裁剪上下文<br/>第 3 课：长期记忆与记忆注入<br/>第 4 课：执行权限控制<br/>第 5 课：计划与任务跟踪<br/>第 6 课：子 Agent 任务委派<br/>第 7-8 课：组合 Harness 与交互回放<br/>第 9-14 课：流式、压缩、恢复、技能、MCP 与评测
+    Note over A,L: 第 1 日：循环、消息与原生 Tool Calling<br/>第 2 日：按预算裁剪上下文<br/>第 3 日：长期记忆与记忆注入<br/>第 4 日：执行权限控制<br/>第 5 日：计划与任务跟踪<br/>第 6 日：子 Agent 任务委派<br/>第 7-8 日：组合 Harness 与交互回放<br/>第 9-14 日：流式、压缩、恢复、技能、MCP 与评测
 ```
 
-> 本课对应图中的第 4 课版本：在 `A->>T` 之前增加权限检查；写工具需要审批回调允许，文件路径必须位于工作区内，拒绝结果作为工具观察消息返回给模型。
+> 本日对应图中的第 4 日版本：在 `A->>T` 之前增加权限检查；写工具需要审批回调允许，文件路径必须位于工作区内，拒绝结果作为工具观察消息返回给模型。
 
-下一步：[第 5 课：Planning](05-planning.md)。
+下一步：[第 5 日：Planning](05-planning.md)。

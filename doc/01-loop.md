@@ -1,11 +1,11 @@
-# 第 1 课：从硬编码循环到原生 Tool Calling
+# 1 日从零实现 harness：从硬编码循环到原生 Tool Calling
 
-这一课把 Agent harness 最核心的一段路一次走完：从最简单的硬编码循环开始，把决策交给大模型，再用消息记录每一轮，最后引入原生 Tool Calling，让模型自主选择 `add_one` 或 `add_two` 完成计数任务。
+这一日把 Agent harness 最核心的一段路一次走完：从最简单的硬编码循环开始，把决策交给大模型，再用消息记录每一轮，最后引入原生 Tool Calling，让模型自主选择 `add_one` 或 `add_two` 完成计数任务。
 
-完整示例在 [`src/lessons/lesson_01_loop/`](../src/lessons/lesson_01_loop/)。在项目根目录运行：
+完整示例在 [`src/days/day_01_loop/`](../src/days/day_01_loop/)。在项目根目录运行：
 
 ```bash
-python3 -m src.lessons.lesson_01_loop.loop
+python3 -m src.days.day_01_loop.loop
 ```
 
 离线演示默认使用模拟模型，不需要 API Key，输出：
@@ -35,7 +35,7 @@ assistant: 完成，计数是 5。
 export LLM_BASE_URL="https://api.deepseek.com"
 export LLM_API_KEY="sk-..."
 export LLM_MODEL="deepseek-flash"
-python3 -m src.lessons.lesson_01_loop.loop --live
+python3 -m src.days.day_01_loop.loop --live
 ```
 
 ## 1. 从硬编码循环开始
@@ -182,7 +182,7 @@ except ValueError as exc:
 
 ## 5. 接入真实大模型
 
-接入真实模型时，harness 的结构不变，只是把 `mock_model()` 换成 HTTP 请求。[`client.py`](../src/lessons/lesson_01_loop/client.py) 只使用 Python 标准库请求 OpenAI 兼容的 Chat Completions API：
+接入真实模型时，harness 的结构不变，只是把 `mock_model()` 换成 HTTP 请求。[`client.py`](../src/days/day_01_loop/client.py) 只使用 Python 标准库请求 OpenAI 兼容的 Chat Completions API：
 
 1. 从环境变量读取 `LLM_BASE_URL`、`LLM_API_KEY` 和 `LLM_MODEL`；
 2. 向 `{LLM_BASE_URL}/chat/completions` 发送 POST 请求，请求体包含 `model`、`messages` 和 `temperature: 0`；
@@ -214,7 +214,7 @@ def parse_action(text: str) -> str:
 
 ### 工具 schema
 
-[`tools.py`](../src/lessons/lesson_01_loop/tools.py) 中的 `TOOL_SCHEMAS` 告诉模型有哪些工具、参数是什么：
+[`tools.py`](../src/days/day_01_loop/tools.py) 中的 `TOOL_SCHEMAS` 告诉模型有哪些工具、参数是什么：
 
 ```python
 TOOL_SCHEMAS = [
@@ -354,7 +354,7 @@ for step in range(1, max_steps + 1):
 
 ## 8. Agent 与 LLM 的交互时序
 
-把本课放回完整课程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
+把本日放回完整课程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
 
 ```mermaid
 sequenceDiagram
@@ -378,14 +378,14 @@ sequenceDiagram
             A->>A: 追加带 tool_call_id 的 tool 消息
         end
     end
-    Note over A,L: 第 1 课：循环、消息与原生 Tool Calling<br/>第 2 课：按预算裁剪上下文<br/>第 3 课：长期记忆与记忆注入<br/>第 4 课：执行权限控制<br/>第 5 课：计划与任务跟踪<br/>第 6 课：子 Agent 任务委派<br/>第 7-8 课：组合 Harness 与交互回放<br/>第 9-14 课：流式、压缩、恢复、技能、MCP 与评测
+    Note over A,L: 第 1 日：循环、消息与原生 Tool Calling<br/>第 2 日：按预算裁剪上下文<br/>第 3 日：长期记忆与记忆注入<br/>第 4 日：执行权限控制<br/>第 5 日：计划与任务跟踪<br/>第 6 日：子 Agent 任务委派<br/>第 7-8 日：组合 Harness 与交互回放<br/>第 9-14 日：流式、压缩、恢复、技能、MCP 与评测
 ```
 
-> 本课对应图中的原生 Tool Calling 版本：`mock_model()` 与 `--live` 都返回带 `tool_calls` 的 assistant 消息；工具结果以带 `tool_call_id` 的 `tool` 消息回传。
+> 本日对应图中的原生 Tool Calling 版本：`mock_model()` 与 `--live` 都返回带 `tool_calls` 的 assistant 消息；工具结果以带 `tool_call_id` 的 `tool` 消息回传。
 
 ## 9. 小结
 
-这一课完成了 harness 的骨架：
+这一日完成了 harness 的骨架：
 
 - **循环**：模型负责决策，harness 负责执行和更新状态，`max_steps` 防止死循环；
 - **工具**：动作从循环里拆出去，按名字查找执行，工具错误变成可回传的观察；
@@ -394,4 +394,4 @@ sequenceDiagram
 - **Tool Calling**：用 schema 描述工具，用 `tool_calls` 和 `tool_call_id` 配对调用与结果；
 - **`add_one` / `add_two`**：模型可以在多个工具之间自主选择。
 
-至此，harness 已经具备调用外部工具的基本能力。下一步的问题是：工具调用会让历史迅速膨胀，输入装不下时怎么办？见[第 2 课：上下文工程](02-context.md)。
+至此，harness 已经具备调用外部工具的基本能力。下一步的问题是：工具调用会让历史迅速膨胀，输入装不下时怎么办？见[第 2 日：上下文工程](02-context.md)。

@@ -1,4 +1,4 @@
-# 第 9 课　Streaming 与实时信息流
+# 9 日从零实现 harness：Streaming 与实时信息流
 
 在项目根目录运行下面的命令，再用浏览器打开生成的 HTML。
 
@@ -6,7 +6,7 @@
 python3 -m src.agent_harness_from_scratch --stream --html replay-stream.html
 ```
 
-预期输出 `14`。回放中会出现一类新事件 `delta`，它排在对应的 `response` 之前。本课的离线演示把模型的一次完整回复拆成多个分片，用来观察流式数据的合并规则；它模拟的是分片顺序，不是真实网络延迟。
+预期输出 `14`。回放中会出现一类新事件 `delta`，它排在对应的 `response` 之前。本日的离线演示把模型的一次完整回复拆成多个分片，用来观察流式数据的合并规则；它模拟的是分片顺序，不是真实网络延迟。
 
 ## 先看一个失败实验
 
@@ -74,7 +74,7 @@ def assemble(chunks, on_delta):
 
 `stream_model(model, messages, tools=None)` 只调用一次模型，再用 `reply_chunks` 把完整回复拆成 `text`、`tool`、`end` 分片。不要对每个分片重新调用模型，否则工具会被重复请求。
 
-## 接回第 7 课的循环
+## 接回第 7 日的循环
 
 接入点位于 [loop.py](../src/agent_harness_from_scratch/loop.py) 的 `record("request", ...)` 之后：
 
@@ -88,7 +88,7 @@ else:
     reply = model(context, tools=schemas)
 ```
 
-后续的 `response`、`validate_reply`、追加历史和执行工具完全复用原逻辑。委派子任务时 `stream` 会透传，因此子任务也会产生分片事件。本课起每次循环还有 `run_id`，委派事件另记 `parent_run_id` 和 `parent_call_id`，用来区分主子任务和多段运行。
+后续的 `response`、`validate_reply`、追加历史和执行工具完全复用原逻辑。委派子任务时 `stream` 会透传，因此子任务也会产生分片事件。本日起每次循环还有 `run_id`，委派事件另记 `parent_run_id` 和 `parent_call_id`，用来区分主子任务和多段运行。
 
 ## 工作台与回放
 
@@ -119,9 +119,9 @@ python3 -m src.agent_harness_from_scratch --html replay-plain.html
 
 `assemble` 只有在看到 `end` 才返回。如果流在中途结束，会抛出 `RuntimeError("响应提前中断")`，循环记录 `error` 事件并停止；此时还没有调用 `validate_reply`，因此不会执行任何残缺的工具调用。测试 [test_streaming.py](../src/agent_harness_from_scratch/test_streaming.py) 中构造了一个只发一个 tool 分片就结束的流，验证没有 `call` 或 `result` 事件。
 
-## 能力边界与下一课
+## 能力边界与下一日
 
 - 这里的流式是**离线模拟**：`stream_model` 先拿到完整回复再拆分，不代表真实网络流或首字延迟。接入真实流式客户端时，只需把上游事件转换成 `text`/`tool`/`end` 三类分片，`assemble` 与循环不需要改写。
-- 草稿只用于观察，不是可恢复状态；第 11 课的检查点不恢复半个流。
+- 草稿只用于观察，不是可恢复状态；第 11 日的检查点不恢复半个流。
 - 反例题：如果只把最后一片 JSON 当作完整参数，或者一看到 tool 分片就执行，会发生什么？前者丢失前半段参数或工具名，后者可能执行不完整或错误的调用。
-- 现在可以逐轮检查实际发送的输入了。下一课的问题是：**输入本身太长时，消息条数限制还够用吗？哪些信息可以压缩后补回？** 见[第 10 课](10-context-budget.md)。
+- 现在可以逐轮检查实际发送的输入了。下一日的问题是：**输入本身太长时，消息条数限制还够用吗？哪些信息可以压缩后补回？** 见[第 10 日](10-context-budget.md)。

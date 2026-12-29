@@ -1,4 +1,4 @@
-"""第 12 课：本地技能目录与按需读取指南正文。"""
+"""第 12 日：本地技能目录与按需读取指南正文。"""
 import json
 from pathlib import Path
 

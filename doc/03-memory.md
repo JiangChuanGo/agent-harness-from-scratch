@@ -1,17 +1,17 @@
-# 第 3 课：用 Memory 让 Agent 拥有长期记忆
+# 3 日从零实现 harness：用 Memory 让 Agent 拥有长期记忆
 
-从本课开始，调用者把自然语言任务交给 Harness。对照第 2 课的 `run(target: int)` 与本课的 `run(user_message: str, ...)`：原先程序将整数包装为计数目标，现在用户原话进入 user 消息。试着先说“请记住我喜欢简洁回答”，再开启一次新对话问“我喜欢怎样的回答？”。两次运行共用记忆文件，第二次无需提供目标数字。
+从本日开始，调用者把自然语言任务交给 Harness。对照第 2 日的 `run(target: int)` 与本日的 `run(user_message: str, ...)`：原先程序将整数包装为计数目标，现在用户原话进入 user 消息。试着先说“请记住我喜欢简洁回答”，再开启一次新对话问“我喜欢怎样的回答？”。两次运行共用记忆文件，第二次无需提供目标数字。
 
-第 2 课的上下文工程解决的是“每次发给模型多少历史”：完整消息历史还在，但超出预算的部分不会发给模型。消息历史仍然是**短期记忆**，进程结束后就消失了。
+第 2 日的上下文工程解决的是“每次发给模型多少历史”：完整消息历史还在，但超出预算的部分不会发给模型。消息历史仍然是**短期记忆**，进程结束后就消失了。
 
-这一课的 **Memory** 解决的是“如何让 Agent 拥有长期记忆”：
+这一日的 **Memory** 解决的是“如何让 Agent 拥有长期记忆”：
 
 - 把用户的名字、偏好等值得长期保留的信息保存到 JSON 记忆文件；
 - 模型通过 `remember` 工具主动写入记忆；
 - harness 在每轮调用模型前，把长期记忆注入 system prompt；
 - 下次启动时自动加载记忆，即使是一次全新的对话也能用上之前记住的信息。
 
-本课完整示例在 [`src/lessons/lesson_03_memory/`](../src/lessons/lesson_03_memory/)。
+本日完整示例在 [`src/days/day_03_memory/`](../src/days/day_03_memory/)。
 
 ## 1. 配置模型
 
@@ -26,7 +26,7 @@ export LLM_MODEL="deepseek-flash"
 在项目根目录运行：
 
 ```bash
-python3 -m src.lessons.lesson_03_memory.loop
+python3 -m src.days.day_03_memory.loop
 ```
 
 演示使用临时目录里的记忆文件，先进行一轮对话写入记忆，再开始一次全新对话读取记忆。输出类似（模型具体调用次数和回复内容可能不同）：
@@ -150,7 +150,7 @@ def run(
 
 ## 7. Agent 与 LLM 的交互时序
 
-把本课放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
+把本日放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
 
 ```mermaid
 sequenceDiagram
@@ -174,9 +174,9 @@ sequenceDiagram
             A->>A: 追加工具观察消息
         end
     end
-    Note over A,L: 第 1 课：循环、消息与原生 Tool Calling<br/>第 2 课：按预算裁剪上下文<br/>第 3 课：长期记忆与记忆注入<br/>第 4 课：执行权限控制<br/>第 5 课：计划与任务跟踪<br/>第 6 课：子 Agent 任务委派<br/>第 7-8 课：组合 Harness 与交互回放<br/>第 9-14 课：流式、压缩、恢复、技能、MCP 与评测
+    Note over A,L: 第 1 日：循环、消息与原生 Tool Calling<br/>第 2 日：按预算裁剪上下文<br/>第 3 日：长期记忆与记忆注入<br/>第 4 日：执行权限控制<br/>第 5 日：计划与任务跟踪<br/>第 6 日：子 Agent 任务委派<br/>第 7-8 日：组合 Harness 与交互回放<br/>第 9-14 日：流式、压缩、恢复、技能、MCP 与评测
 ```
 
-> 本课对应图中的第 3 课版本：`A->>L` 之前，harness 先读取长期记忆并注入 system 消息；当模型调用 `remember` 工具时，`A->>T` 实际执行的是写入 `MemoryStore` 并持久化到 JSON 文件。
+> 本日对应图中的第 3 日版本：`A->>L` 之前，harness 先读取长期记忆并注入 system 消息；当模型调用 `remember` 工具时，`A->>T` 实际执行的是写入 `MemoryStore` 并持久化到 JSON 文件。
 
-下一步：[第 4 课：Permission](04-permission.md)。
+下一步：[第 4 日：Permission](04-permission.md)。

@@ -1,6 +1,6 @@
-# 第 6 课：用 SubAgent 实现任务委派与协作
+# 6 日从零实现 harness：用 SubAgent 实现任务委派与协作
 
-当任务变复杂时，把所有中间过程都塞进主 Agent 的上下文会让历史迅速膨胀，也容易让模型混淆当前目标。本课引入 **SubAgent（子 Agent）**：
+当任务变复杂时，把所有中间过程都塞进主 Agent 的上下文会让历史迅速膨胀，也容易让模型混淆当前目标。本日引入 **SubAgent（子 Agent）**：
 
 - 主 Agent 通过 `delegate(task)` 工具把独立子任务委派出去；
 - 每个子 Agent 使用**全新的消息上下文**，只看到自己的 `system` 和子任务描述；
@@ -8,7 +8,7 @@
 - 子 Agent 只把最终结果返回给主 Agent，内部消息不进入主 Agent 的历史；
 - 子 Agent 失败或超过步数时，主 Agent 收到 `错误：...` 工具结果，可以继续决策。
 
-本课完整示例在 [`src/lessons/lesson_06_subagent/`](../src/lessons/lesson_06_subagent/)。
+本日完整示例在 [`src/days/day_06_subagent/`](../src/days/day_06_subagent/)。
 
 ## 1. 配置模型
 
@@ -23,7 +23,7 @@ export LLM_MODEL="deepseek-flash"
 在项目根目录运行：
 
 ```bash
-python3 -m src.lessons.lesson_06_subagent.loop
+python3 -m src.days.day_06_subagent.loop
 ```
 
 演示任务是“分别计算 2+3 和 4+5，然后相加”。输出类似（模型具体调用顺序可能不同）：
@@ -97,7 +97,7 @@ assistant: 14
 
 ## 5. Agent 与 LLM 的交互时序
 
-把本课放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
+把本日放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
 
 ```mermaid
 sequenceDiagram
@@ -121,11 +121,11 @@ sequenceDiagram
             A->>A: 追加工具观察消息
         end
     end
-    Note over A,L: 第 1 课：循环、消息与原生 Tool Calling<br/>第 2 课：按预算裁剪上下文<br/>第 3 课：长期记忆与记忆注入<br/>第 4 课：执行权限控制<br/>第 5 课：计划与任务跟踪<br/>第 6 课：子 Agent 任务委派<br/>第 7-8 课：组合 Harness 与交互回放<br/>第 9-14 课：流式、压缩、恢复、技能、MCP 与评测
+    Note over A,L: 第 1 日：循环、消息与原生 Tool Calling<br/>第 2 日：按预算裁剪上下文<br/>第 3 日：长期记忆与记忆注入<br/>第 4 日：执行权限控制<br/>第 5 日：计划与任务跟踪<br/>第 6 日：子 Agent 任务委派<br/>第 7-8 日：组合 Harness 与交互回放<br/>第 9-14 日：流式、压缩、恢复、技能、MCP 与评测
 ```
 
-> 本课对应图中的第 6 课版本：当主 Agent 调用 `delegate` 工具时，`A->>T` 实际启动一个拥有独立 `messages`、独立工具集和独立步数预算的子 Agent；子 Agent 完成后只把最终结果作为工具观察消息返回给主 Agent。
+> 本日对应图中的第 6 日版本：当主 Agent 调用 `delegate` 工具时，`A->>T` 实际启动一个拥有独立 `messages`、独立工具集和独立步数预算的子 Agent；子 Agent 完成后只把最终结果作为工具观察消息返回给主 Agent。
 
 至此 6 个阶段完成：从最小循环一路构建到带工具、消息、真实 LLM、Tool Calling、上下文裁剪、长期记忆、权限控制、计划和子 Agent 的 harness。后续可以把这些能力整理进 `src/agent_harness_from_scratch/`，形成完整可复用的包。
 
-下一步：[第 7 课：组装 Harness](07-harness.md)。
+下一步：[第 7 日：组装 Harness](07-harness.md)。

@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from ..lessons.lesson_01_loop import tools as lesson_one
-from ..lessons.lesson_02_context import tools as lesson_two
+from ..days.day_01_loop import tools as day_one
+from ..days.day_02_context import tools as day_two
 from .demo import TASK, action, demo_model
 from .loop import run
 from .replay import export
@@ -18,7 +18,7 @@ def scripted(*calls):
 
 class HarnessTest(unittest.TestCase):
     def test_counter_tools(self):
-        for module in (lesson_one, lesson_two):
+        for module in (day_one, day_two):
             self.assertEqual(module.add_one(0), 1)
             self.assertEqual(module.add_two(0), 2)
             self.assertEqual(set(module.TOOLS), {"add_one", "add_two"})

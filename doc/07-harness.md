@@ -1,8 +1,8 @@
-# 第 7 课　用同一个循环运行主任务和子任务
+# 7 日从零实现 harness：用同一个循环运行主任务和子任务
 
 ## 先读本章快照
 
-运行 `python3 -m src.lessons.lesson_07_harness`，会依次看到笔记首行和算术答案 14。打开[本章循环](../src/lessons/lesson_07_harness/loop.py)，从 `for step` 开始逐行追踪构建请求、调用模型、接收答案或执行工具。下方 Web 工作台使用综合版，提供相同的两个任务供观察。
+运行 `python3 -m src.days.day_07_harness`，会依次看到笔记首行和算术答案 14。打开[本章循环](../src/days/day_07_harness/loop.py)，从 `for step` 开始逐行追踪构建请求、调用模型、接收答案或执行工具。下方 Web 工作台使用综合版，提供相同的两个任务供观察。
 
 ## 先完成一个日常任务
 
@@ -24,7 +24,7 @@ python3 -m src.agent_harness_from_scratch --notes --html replay-notes.html
 
 这次用户要求记住回答偏好，并读取工作笔记。示例在临时工作区准备两行文本。离线模型按顺序请求 remember 和 read_file，最终从实际读取的内容中取第一行，输出“周五前确认场地。”。打开回放，找到 read_file 的请求，检查 Context 中的回答偏好。再看工具返回的两行原文，以及下一轮模型交给用户的一行答复。将笔记首行改成另一项待办后重跑，答案应随之改变。
 
-第 3 课引入自然语言输入，第 4 课让工具读写文件。现在二者共用同一个 run 入口。离线场景固定决策顺序。使用下文的 `--live` 可以提交自己的任务，文件工具需要在 Python 调用中提供 workspace。
+第 3 日引入自然语言输入，第 4 日让工具读写文件。现在二者共用同一个 run 入口。离线场景固定决策顺序。使用下文的 `--live` 可以提交自己的任务，文件工具需要在 Python 调用中提供 workspace。
 
 ## 再用算术观察委派边界
 
@@ -38,14 +38,14 @@ python3 -m src.agent_harness_from_scratch --cli
 
 预期输出为 `14`。离线模型只适用于这个固定任务。它发出工具请求，用上一次结果决定下一步。把 [demo.py](../src/agent_harness_from_scratch/demo.py) 中的 `b=9` 改成 `b=10`，观察输出是否变成 15，再恢复原值。
 
-## 从第 1 课找回循环
+## 从第 1 日找回循环
 
-先跳过 [本章 loop.py](../src/lessons/lesson_07_harness/loop.py) 的辅助函数，从 `for step` 开始读。
+先跳过 [本章 loop.py](../src/days/day_07_harness/loop.py) 的辅助函数，从 `for step` 开始读。
 
-| 第 1 课 | 现在 | 为什么这样改 |
+| 第 1 日 | 现在 | 为什么这样改 |
 | --- | --- | --- |
 | count | history、plan、memory | 一次计算、一个任务、跨任务偏好的寿命不同 |
-| mock_model | model(context, tools=schemas) | 固定输入即可重放决策，也能接入第 6 课的 HTTP 客户端 |
+| mock_model | model(context, tools=schemas) | 固定输入即可重放决策，也能接入第 6 日的 HTTP 客户端 |
 | add_one / add_two | execute | 模型一次可以提出多个请求，逐个执行并用 ID 回填 |
 | done | 有正文且没有工具调用 | 空响应不能作为成功答案 |
 | max_steps | 每个循环自己的轮数上限 | 子任务失败会成为主任务的一条错误观察 |
@@ -57,8 +57,8 @@ python3 -m src.agent_harness_from_scratch --cli
 在项目根目录的 Python 解释器中运行下面的代码。
 
 ```python
-from src.lessons.lesson_07_harness.demo import TASK, demo_model
-from src.lessons.lesson_07_harness.loop import run
+from src.days.day_07_harness.demo import TASK, demo_model
+from src.days.day_07_harness.loop import run
 
 events = []
 answer, history = run(TASK, demo_model, emit=events.append)
@@ -67,9 +67,9 @@ for e in events:
         print(e["agent"], e["step"], len(e["history"]), len(e["context"]))
 ```
 
-每次 run 创建新的 Plan。若传入同一个 `memory_path`，第 3 课的 MemoryStore 才会跨运行保存偏好。计划与记忆作为参考数据附在请求的 user 副本上，原始用户消息保持不变。这种标注不能防止提示注入，实验请用虚构数据。
+每次 run 创建新的 Plan。若传入同一个 `memory_path`，第 3 日的 MemoryStore 才会跨运行保存偏好。计划与记忆作为参考数据附在请求的 user 副本上，原始用户消息保持不变。这种标注不能防止提示注入，实验请用虚构数据。
 
-文件工具默认关闭。传入 `workspace` 后可读取目录内的文本，写入和删除还须由 `approver(name, args)` 明确放行。只使用专门的临时目录。读取的文件会进入模型请求。第 4 课的路径检查适合单进程演示，不能替代操作系统隔离。子任务不继承目录、审批回调或记忆文件。
+文件工具默认关闭。传入 `workspace` 后可读取目录内的文本，写入和删除还须由 `approver(name, args)` 明确放行。只使用专门的临时目录。读取的文件会进入模型请求。第 4 日的路径检查适合单进程演示，不能替代操作系统隔离。子任务不继承目录、审批回调或记忆文件。
 
 ## 失败应该在哪里处理
 
@@ -77,10 +77,10 @@ for e in events:
 - JSON 参数错误、未知工具或权限拒绝会产生带原 ID 的错误观察。模型下一轮可以纠正它。
 - 如果最新调用组放不进窗口，直接终止，避免模型反复看到初始目标。计划勾选仅代表模型报告进度，不能证明答案正确。
 
-配置好[第 1 课](01-loop.md)的环境变量，或在项目根目录的 `config.json` 中填写 DeepSeek 配置后，可显式切换到真实模型。`config.json` 已加入 `.gitignore`，可参考 `config.example.json` 创建；环境变量优先于配置文件，修改配置后需要重启服务。请求会发送到配置的服务，调用顺序和费用取决于服务。
+配置好[第 1 日](01-loop.md)的环境变量，或在项目根目录的 `config.json` 中填写 DeepSeek 配置后，可显式切换到真实模型。`config.json` 已加入 `.gitignore`，可参考 `config.example.json` 创建；环境变量优先于配置文件，修改配置后需要重启服务。请求会发送到配置的服务，调用顺序和费用取决于服务。
 
 ```bash
 python3 -m src.agent_harness_from_scratch --live "委派计算 2 + 3，再把结果加 9" --html replay-live.html
 ```
 
-下一步：[第 8 课：交互回放](08-replay.md)。
+下一步：[第 8 日：交互回放](08-replay.md)。

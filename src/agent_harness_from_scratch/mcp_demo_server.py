@@ -1,4 +1,4 @@
-"""第 13 课示例 MCP stdio 服务：stdout 只输出协议 JSON，诊断写 stderr。"""
+"""第 13 日示例 MCP stdio 服务：stdout 只输出协议 JSON，诊断写 stderr。"""
 import json
 import sys
 

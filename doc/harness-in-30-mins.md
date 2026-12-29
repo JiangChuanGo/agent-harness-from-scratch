@@ -578,7 +578,7 @@ MCP 让 harness 可以接入外部工具服务。这里有两个关键问题：
 1. 外部服务也声明一个叫 `add` 的工具，和内置工具同名怎么办？
 2. 外部服务声明了 `delete_file`，模型就能获得删除权限吗？
 
-答案是：**加前缀避免冲突，本地批准列表决定暴露什么**。本课只批准 `math` 服务的 `add`，因此它暴露为 `math__add`，而 `delete_file` 不会进入 schemas。
+答案是：**加前缀避免冲突，本地批准列表决定暴露什么**。本日只批准 `math` 服务的 `add`，因此它暴露为 `math__add`，而 `delete_file` 不会进入 schemas。
 
 ```python
 def expose(items, approved):

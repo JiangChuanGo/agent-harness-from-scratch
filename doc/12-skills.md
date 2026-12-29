@@ -1,10 +1,10 @@
-# 第 12 课　Skills 与渐进式加载
+# 12 日从零实现 harness：Skills 与渐进式加载
 
 准备一份“算术复核”指南和九份无关指南。先预测：完成 `5 + 9` 的复核，首轮请求应该把十份指南的正文全部放进去吗？
 
 ## 失败实验与对照
 
-本课示例目录位于 [skill_demo/](../src/agent_harness_from_scratch/skill_demo/)，包含 `catalog.json`、`verify.md` 和九份无关指南（`formatting.md`、`search.md` 等，正文含测试标记 `UNRELATED_BODY_*`）。
+本日示例目录位于 [skill_demo/](../src/agent_harness_from_scratch/skill_demo/)，包含 `catalog.json`、`verify.md` 和九份无关指南（`formatting.md`、`search.md` 等，正文含测试标记 `UNRELATED_BODY_*`）。
 
 - 方案 A：首轮把十份指南正文全部注入 system 或 user 提示。首轮输入成本很大，而且九份无关正文进入了模型视野。
 - 方案 B：首轮只注入十个技能的**名称与说明**；模型选择 `verify` 后调用 `read_skill(name="verify")`，正文作为普通工具结果在下一轮进入 Context。
@@ -67,7 +67,7 @@ def read_skill(root, catalog, name, max_bytes=4096):
 在 [loop.py](../src/agent_harness_from_scratch/loop.py) 中：
 
 - 只有主任务显式传入 `skill_root` 时，才加载目录、把 `SKILL_SCHEMA` 加入 schemas，并在 `allowed` 集合构造**之前**完成；子循环不传，因此看不到 `read_skill`。
-- 目录名称和说明通过 `render_catalog` 放进参考数据区，计入第 10 课预算。
+- 目录名称和说明通过 `render_catalog` 放进参考数据区，计入第 10 日预算。
 - `execute` 收到 `read_skill` 时只接受 `name` 键，拒绝模型传入 `path` 等其他参数，再按名称查目录调用 `read_skill`。
 - 正文只作为普通 tool 结果进入 History；窗口裁剪后模型可能再次看不到正文，允许重新调用 `read_skill`——文件已缓存不等于模型仍然看得到。
 - 恢复检查点时重新校验目录，不能从检查点获得新的读取权限。
@@ -87,9 +87,9 @@ python3 -m src.agent_harness_from_scratch --scenario skills --html replay-skills
 
 测试 [test_skills.py](../src/agent_harness_from_scratch/test_skills.py) 验证：首轮无正文、无关指南从未进入请求、子任务不可见、未知名称/路径越界/软链接/超长文件被拒绝、错误参数只接受 `name`。
 
-## 能力边界与下一课
+## 能力边界与下一日
 
-- 本课演示假设技能目录由本地作者维护；`catalog.json` 是课程约定，不是通用技能标准。真实产品还需要签名、版本、来源审计和更新机制。
+- 本日演示假设技能目录由本地作者维护；`catalog.json` 是课程约定，不是通用技能标准。真实产品还需要签名、版本、来源审计和更新机制。
 - 技能正文是模型可读的说明文本，属于不可信输入的一部分，不能借此授予新工具、扩大工作区或绕过审批。
 - 反例题：把十份正文全部塞进 system 提示既浪费输入，又可能让无关指令干扰任务；允许模型把 `name` 当成路径传入，则可能读到目录外文件。
-- 下一课把“外部能力”再往外推一步：**外部服务声明了工具，谁允许调用？名字冲突和未批准工具怎么处理？** 见[第 13 课](13-mcp.md)。
+- 下一日把“外部能力”再往外推一步：**外部服务声明了工具，谁允许调用？名字冲突和未批准工具怎么处理？** 见[第 13 日](13-mcp.md)。

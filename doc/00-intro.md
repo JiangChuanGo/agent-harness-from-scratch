@@ -45,18 +45,18 @@ Harness 解决以下 3 个问题：
 
 | 阶段 | 增加的能力 | 要回答的问题 |
 | --- | --- | --- |
-| [第 1 课](01-loop.md) | Agent Loop、Tool、Messages、LLM、Tool Calling | 如何从硬编码循环出发，接入真实模型并让模型自主选择工具？ |
-| [第 2 课](02-context.md) | Context Engineering | 上下文装不下时，如何裁剪又不破坏工具调用？ |
-| [第 3–6 课](03-memory.md) | Memory、Permission、Planning、SubAgent | 如何拥有长期记忆、控制执行权限、跟踪多步任务并委派子任务？ |
-| [第 7–8 课](07-harness.md) | 组装 Harness、交互回放 | 如何把已有能力放进同一个循环，并逐步检查每条消息？ |
-| [第 9–14 课](09-streaming.md) | Streaming、上下文压缩、Checkpoint、Skills、MCP、Evaluation | 如何让 harness 实时响应、控制输入预算、中断恢复、按需加载技能、接入外部工具并用评测验证行为？ |
+| [第 1 日](01-loop.md) | Agent Loop、Tool、Messages、LLM、Tool Calling | 如何从硬编码循环出发，接入真实模型并让模型自主选择工具？ |
+| [第 2 日](02-context.md) | Context Engineering | 上下文装不下时，如何裁剪又不破坏工具调用？ |
+| [第 3–6 日](03-memory.md) | Memory、Permission、Planning、SubAgent | 如何拥有长期记忆、控制执行权限、跟踪多步任务并委派子任务？ |
+| [第 7–8 日](07-harness.md) | 组装 Harness、交互回放 | 如何把已有能力放进同一个循环，并逐步检查每条消息？ |
+| [第 9–14 日](09-streaming.md) | Streaming、上下文压缩、Checkpoint、Skills、MCP、Evaluation | 如何让 harness 实时响应、控制输入预算、中断恢复、按需加载技能、接入外部工具并用评测验证行为？ |
 
-每课都按相似的方式展开：先运行演示体验新功能，再阅读核心代码和关键实现。
+每日都按相似的方式展开：先运行演示体验新功能，再阅读核心代码和关键实现。
 
-准备好后，从[第 1 课](01-loop.md)开始，在项目根目录运行：
+准备好后，从[第 1 日](01-loop.md)开始，在项目根目录运行：
 
 ```bash
-python3 -m src.lessons.lesson_01_loop.loop
+python3 -m src.days.day_01_loop.loop
 ```
 
-也可以先阅读[完整课程导航](../README.md)，了解每课的演示代码与讲解。
+也可以先阅读[完整课程导航](../README.md)，了解每日的演示代码与讲解。

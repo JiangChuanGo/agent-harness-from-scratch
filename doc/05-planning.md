@@ -1,13 +1,13 @@
-# 第 5 课：用 Planning 完成复杂的多步骤任务
+# 5 日从零实现 harness：用 Planning 完成复杂的多步骤任务
 
-单轮工具调用适合简单任务，但多步骤任务需要 Agent 知道“现在做到哪一步、下一步是什么”。本课给 harness 增加一个**显式计划**：
+单轮工具调用适合简单任务，但多步骤任务需要 Agent 知道“现在做到哪一步、下一步是什么”。本日给 harness 增加一个**显式计划**：
 
 - 模型先用 `set_plan` 把任务拆成步骤；
 - 每完成一步，用 `complete_step` 标记；
 - harness 每轮把当前计划注入 `system` 消息，即使历史消息被上下文裁剪，计划也不会丢；
 - 计划状态由 `Plan` 类维护，模型只能通过工具修改。
 
-本课完整示例在 [`src/lessons/lesson_05_planning/`](../src/lessons/lesson_05_planning/)。
+本日完整示例在 [`src/days/day_05_planning/`](../src/days/day_05_planning/)。
 
 ## 1. 配置模型
 
@@ -22,7 +22,7 @@ export LLM_MODEL="deepseek-flash"
 在项目根目录运行：
 
 ```bash
-python3 -m src.lessons.lesson_05_planning.loop
+python3 -m src.days.day_05_planning.loop
 ```
 
 演示把计数从 0 加到 3。输出类似（模型具体步骤划分可能不同）：
@@ -125,7 +125,7 @@ def run(
 
 ## 6. Agent 与 LLM 的交互时序
 
-把本课放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
+把本日放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
 
 ```mermaid
 sequenceDiagram
@@ -149,9 +149,9 @@ sequenceDiagram
             A->>A: 追加工具观察消息
         end
     end
-    Note over A,L: 第 1 课：循环、消息与原生 Tool Calling<br/>第 2 课：按预算裁剪上下文<br/>第 3 课：长期记忆与记忆注入<br/>第 4 课：执行权限控制<br/>第 5 课：计划与任务跟踪<br/>第 6 课：子 Agent 任务委派<br/>第 7-8 课：组合 Harness 与交互回放<br/>第 9-14 课：流式、压缩、恢复、技能、MCP 与评测
+    Note over A,L: 第 1 日：循环、消息与原生 Tool Calling<br/>第 2 日：按预算裁剪上下文<br/>第 3 日：长期记忆与记忆注入<br/>第 4 日：执行权限控制<br/>第 5 日：计划与任务跟踪<br/>第 6 日：子 Agent 任务委派<br/>第 7-8 日：组合 Harness 与交互回放<br/>第 9-14 日：流式、压缩、恢复、技能、MCP 与评测
 ```
 
-> 本课对应图中的第 5 课版本：`A->>L` 之前，harness 把 `Plan.render()` 注入 system 消息；当模型调用 `set_plan` 或 `complete_step` 时，`A->>T` 实际更新的是 harness 持有的计划状态。
+> 本日对应图中的第 5 日版本：`A->>L` 之前，harness 把 `Plan.render()` 注入 system 消息；当模型调用 `set_plan` 或 `complete_step` 时，`A->>T` 实际更新的是 harness 持有的计划状态。
 
-下一步：[第 6 课：SubAgent](06-subagent.md)。
+下一步：[第 6 日：SubAgent](06-subagent.md)。

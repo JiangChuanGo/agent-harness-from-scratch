@@ -19,8 +19,8 @@ For a single-article walkthrough, read [build an agent harness from scratch in 3
 
 ## Layout
 
-- `doc/`: lesson write-ups (in Chinese)
-- `src/lessons/`: self-contained runnable demo snapshots for lessons 1–6
+- `doc/`: day write-ups (in Chinese)
+- `src/days/`: self-contained runnable demo snapshots for days 1–6
 - `src/agent_harness_from_scratch/`: the complete harness assembled at the end of the course
 
 ## Overall interaction sequence
@@ -49,36 +49,36 @@ sequenceDiagram
             A->>A: append tool message with tool_call_id
         end
     end
-    Note over A,L: Lesson 1: loop, messages and native Tool Calling<br/>Lesson 2: trim context to fit a budget<br/>Lesson 3: long-term memory and injection<br/>Lesson 4: execution permission control<br/>Lesson 5: planning and task tracking<br/>Lesson 6: sub-agent delegation<br/>Lessons 7-8: assemble the harness and replay<br/>Lessons 9-14: streaming, compaction, checkpoint, skills, MCP, evaluation
+    Note over A,L: Day 1: loop, messages and native Tool Calling<br/>Day 2: trim context to fit a budget<br/>Day 3: long-term memory and injection<br/>Day 4: execution permission control<br/>Day 5: planning and task tracking<br/>Day 6: sub-agent delegation<br/>Days 7-8: assemble the harness and replay<br/>Days 9-14: streaming, compaction, checkpoint, skills, MCP, evaluation
 ```
 
 ## Course progress
 
-| Lesson | Doc | Demo code |
+| Day | Doc | Demo code |
 | --- | --- | --- |
 | Introduction: [Course introduction](doc/00-intro.md) | [doc/00-intro.md](doc/00-intro.md) | — |
-| Lesson 1: [From a hardcoded loop to Tool Calling](doc/01-loop.md) | [doc/01-loop.md](doc/01-loop.md) | `src/lessons/lesson_01_loop/` |
-| Lesson 2: [Context Engineering](doc/02-context.md) | [doc/02-context.md](doc/02-context.md) | `src/lessons/lesson_02_context/` |
-| Lesson 3: [Memory (long-term memory)](doc/03-memory.md) | [doc/03-memory.md](doc/03-memory.md) | `src/lessons/lesson_03_memory/` |
-| Lesson 4: [Permission](doc/04-permission.md) | [doc/04-permission.md](doc/04-permission.md) | `src/lessons/lesson_04_permission/` |
-| Lesson 5: [Planning](doc/05-planning.md) | [doc/05-planning.md](doc/05-planning.md) | `src/lessons/lesson_05_planning/` |
-| Lesson 6: [SubAgent](doc/06-subagent.md) | [doc/06-subagent.md](doc/06-subagent.md) | `src/lessons/lesson_06_subagent/` |
-| Lesson 7: [Assemble the harness](doc/07-harness.md) | [doc/07-harness.md](doc/07-harness.md) | `src/lessons/lesson_07_harness/` |
-| Lesson 8: [Replay a run](doc/08-replay.md) | [doc/08-replay.md](doc/08-replay.md) | `src/agent_harness_from_scratch/` |
-| Lesson 9: [Streaming and live events](doc/09-streaming.md) | [doc/09-streaming.md](doc/09-streaming.md) | `src/agent_harness_from_scratch/streaming.py` |
-| Lesson 10: [Token budget and context compaction](doc/10-context-budget.md) | [doc/10-context-budget.md](doc/10-context-budget.md) | `src/agent_harness_from_scratch/context_budget.py` |
-| Lesson 11: [Session, checkpoint and resume](doc/11-checkpoint.md) | [doc/11-checkpoint.md](doc/11-checkpoint.md) | `src/agent_harness_from_scratch/checkpoint.py` |
-| Lesson 12: [Skills and progressive loading](doc/12-skills.md) | [doc/12-skills.md](doc/12-skills.md) | `src/agent_harness_from_scratch/skills.py` |
-| Lesson 13: [External tools via MCP](doc/13-mcp.md) | [doc/13-mcp.md](doc/13-mcp.md) | `src/agent_harness_from_scratch/mcp_tools.py` |
-| Lesson 14: [Evaluation and behavior regression](doc/14-evaluation.md) | [doc/14-evaluation.md](doc/14-evaluation.md) | `src/agent_harness_from_scratch/evaluation.py` |
+| Day 1: [From a hardcoded loop to Tool Calling](doc/01-loop.md) | [doc/01-loop.md](doc/01-loop.md) | `src/days/day_01_loop/` |
+| Day 2: [Context Engineering](doc/02-context.md) | [doc/02-context.md](doc/02-context.md) | `src/days/day_02_context/` |
+| Day 3: [Memory (long-term memory)](doc/03-memory.md) | [doc/03-memory.md](doc/03-memory.md) | `src/days/day_03_memory/` |
+| Day 4: [Permission](doc/04-permission.md) | [doc/04-permission.md](doc/04-permission.md) | `src/days/day_04_permission/` |
+| Day 5: [Planning](doc/05-planning.md) | [doc/05-planning.md](doc/05-planning.md) | `src/days/day_05_planning/` |
+| Day 6: [SubAgent](doc/06-subagent.md) | [doc/06-subagent.md](doc/06-subagent.md) | `src/days/day_06_subagent/` |
+| Day 7: [Assemble the harness](doc/07-harness.md) | [doc/07-harness.md](doc/07-harness.md) | `src/days/day_07_harness/` |
+| Day 8: [Replay a run](doc/08-replay.md) | [doc/08-replay.md](doc/08-replay.md) | `src/agent_harness_from_scratch/` |
+| Day 9: [Streaming and live events](doc/09-streaming.md) | [doc/09-streaming.md](doc/09-streaming.md) | `src/agent_harness_from_scratch/streaming.py` |
+| Day 10: [Token budget and context compaction](doc/10-context-budget.md) | [doc/10-context-budget.md](doc/10-context-budget.md) | `src/agent_harness_from_scratch/context_budget.py` |
+| Day 11: [Session, checkpoint and resume](doc/11-checkpoint.md) | [doc/11-checkpoint.md](doc/11-checkpoint.md) | `src/agent_harness_from_scratch/checkpoint.py` |
+| Day 12: [Skills and progressive loading](doc/12-skills.md) | [doc/12-skills.md](doc/12-skills.md) | `src/agent_harness_from_scratch/skills.py` |
+| Day 13: [External tools via MCP](doc/13-mcp.md) | [doc/13-mcp.md](doc/13-mcp.md) | `src/agent_harness_from_scratch/mcp_tools.py` |
+| Day 14: [Evaluation and behavior regression](doc/14-evaluation.md) | [doc/14-evaluation.md](doc/14-evaluation.md) | `src/agent_harness_from_scratch/evaluation.py` |
 
 ## Learning path
 
-From lesson 7, run `python3 -m src.agent_harness_from_scratch` and open the [local workbench](http://127.0.0.1:8765/). Run a task on the left and select an arrow on the right to inspect messages and context changes. Press Ctrl+C to stop. In “Free task” mode, chat history, the sequence diagram and `memory.json` accumulate across turns; send `/clear` to clear the chat, context and timeline without rolling back changes to `memory.json` and other files.
+From day 7, run `python3 -m src.agent_harness_from_scratch` and open the [local workbench](http://127.0.0.1:8765/). Run a task on the left and select an arrow on the right to inspect messages and context changes. Press Ctrl+C to stop. In “Free task” mode, chat history, the sequence diagram and `memory.json` accumulate across turns; send `/clear` to clear the chat, context and timeline without rolling back changes to `memory.json` and other files.
 
-The Settings dialog adjusts the Context message limit, streaming mode, structured-fact compaction (limit/reserve), and pause-after-N-rounds. The left panel provides pause/resume, skill catalog and approved local MCP service selectors, and an evaluation-set runner. The [Lessons 9–14 outline](doc/09-14-outline.md) keeps the design conventions and acceptance criteria (in Chinese).
+The Settings dialog adjusts the Context message limit, streaming mode, structured-fact compaction (limit/reserve), and pause-after-N-rounds. The left panel provides pause/resume, skill catalog and approved local MCP service selectors, and an evaluation-set runner. The [Days 9–14 outline](doc/09-14-outline.md) keeps the design conventions and acceptance criteria (in Chinese).
 
-Lesson 1 starts from the hardcoded loop and adds model decisions, messages, a real LLM and native Tool Calling; `add_one` adds 1, `add_two` adds 2, and the model chooses between them. The offline demo needs no API key, and `--live` switches to a real model. Lesson 2 separates full history from the sent context. Lesson 3 introduces free-form user requests through preference recall. Lesson 4 acts on workspace files. Lessons 5–6 use arithmetic to make planning and delegation easy to verify. Try the combined memory and file-reading task with `python3 -m src.agent_harness_from_scratch --notes --html replay-notes.html`. The final labs combine these features in [one loop](src/agent_harness_from_scratch/loop.py).
+Day 1 starts from the hardcoded loop and adds model decisions, messages, a real LLM and native Tool Calling; `add_one` adds 1, `add_two` adds 2, and the model chooses between them. The offline demo needs no API key, and `--live` switches to a real model. Day 2 separates full history from the sent context. Day 3 introduces free-form user requests through preference recall. Day 4 acts on workspace files. Days 5–6 use arithmetic to make planning and delegation easy to verify. Try the combined memory and file-reading task with `python3 -m src.agent_harness_from_scratch --notes --html replay-notes.html`. The final labs combine these features in [one loop](src/agent_harness_from_scratch/loop.py).
 
 - [7 · Assemble the harness](doc/07-harness.md)
 - [8 · Replay a run](doc/08-replay.md)
@@ -96,7 +96,7 @@ python3 -m src.agent_harness_from_scratch --html replay.html
 python3 -m unittest discover
 ```
 
-Offline commands for lessons 9–14:
+Offline commands for days 9–14:
 
 ```bash
 python3 -m src.agent_harness_from_scratch --stream --html replay-stream.html
@@ -113,15 +113,15 @@ python3 -m src.agent_harness_from_scratch.evaluation --json report.json
 Requires Python 3.10+ with no third-party dependencies. Run from the project root:
 
 ```bash
-python3 -m src.lessons.lesson_01_loop.loop
-python3 -m src.lessons.lesson_02_context.loop
-python3 -m src.lessons.lesson_03_memory.loop
-python3 -m src.lessons.lesson_04_permission.loop
-python3 -m src.lessons.lesson_05_planning.loop
-python3 -m src.lessons.lesson_06_subagent.loop
+python3 -m src.days.day_01_loop.loop
+python3 -m src.days.day_02_context.loop
+python3 -m src.days.day_03_memory.loop
+python3 -m src.days.day_04_permission.loop
+python3 -m src.days.day_05_planning.loop
+python3 -m src.days.day_06_subagent.loop
 ```
 
-The offline demo for lesson 1 needs no API key; `--live` and lessons 2–6 require an OpenAI-compatible service to be configured first:
+The offline demo for day 1 needs no API key; `--live` and days 2–6 require an OpenAI-compatible service to be configured first:
 
 ```bash
 export LLM_BASE_URL="https://api.deepseek.com"
@@ -129,7 +129,7 @@ export LLM_API_KEY="sk-..."
 export LLM_MODEL="deepseek-flash"
 ```
 
-From lesson 7, the web workbench and `--live` can also read `config.json` from the project root. Copy the template and fill in your DeepSeek API key:
+From day 7, the web workbench and `--live` can also read `config.json` from the project root. Copy the template and fill in your DeepSeek API key:
 
 ```bash
 cp config.example.json config.json
@@ -147,7 +147,7 @@ cp config.example.json config.json
 
 `config.json` is listed in `.gitignore` and will not be committed to Git. Environment variables take precedence over the config file; restart the web service after changing the config. `config.example.json` contains placeholders only and no real key.
 
-See [doc/01-loop.md](doc/01-loop.md), [doc/02-context.md](doc/02-context.md), [doc/03-memory.md](doc/03-memory.md), [doc/04-permission.md](doc/04-permission.md), [doc/05-planning.md](doc/05-planning.md), [doc/06-subagent.md](doc/06-subagent.md), [doc/07-harness.md](doc/07-harness.md), [doc/08-replay.md](doc/08-replay.md), and the lesson 9–14 docs for details.
+See [doc/01-loop.md](doc/01-loop.md), [doc/02-context.md](doc/02-context.md), [doc/03-memory.md](doc/03-memory.md), [doc/04-permission.md](doc/04-permission.md), [doc/05-planning.md](doc/05-planning.md), [doc/06-subagent.md](doc/06-subagent.md), [doc/07-harness.md](doc/07-harness.md), [doc/08-replay.md](doc/08-replay.md), and the day 9–14 docs for details.
 
 Run the integration tests:
 
@@ -163,8 +163,8 @@ python3 -m unittest src.agent_harness_from_scratch.test_evaluation
 
 ## Conventions
 
-- Demo code for lessons 1–6 is frozen in `src/lessons/lesson_XX_topic/` and is not modified by later lessons.
-- The complete harness, experiment modules and web workbench for lessons 7–14 live in `src/agent_harness_from_scratch/`.
+- Demo code for days 1–6 is frozen in `src/days/day_XX_topic/` and is not modified by later days.
+- The complete harness, experiment modules and web workbench for days 7–14 live in `src/agent_harness_from_scratch/`.
 - Detailed explanations live in `doc/`; the root README only provides course navigation.
 
 ## License

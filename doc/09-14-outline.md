@@ -1,12 +1,12 @@
-# agent harness from scratch 第 9–14 课编写大纲
+# 9–14 日从零实现 harness 编写大纲
 
-> 状态：第 9–14 课已按本大纲完成，对应文档为 `doc/09-streaming.md` 至 `doc/14-evaluation.md`，实现与集成测试均已落地。本文件保留为设计与验收约定。
+> 状态：第 9–14 日已按本大纲完成，对应文档为 `doc/09-streaming.md` 至 `doc/14-evaluation.md`，实现与集成测试均已落地。本文件保留为设计与验收约定。
 
-这份文档记录第 9–14 课的设计约定。第 1–8 课是已有基线，以下六课在此基础上扩展。代码块给出可独立验证的核心算法，完整的协议适配、界面和集成测试由各课补齐。
+这份文档记录第 9–14 日的设计约定。第 1–8 日是已有基线，以下六日在此基础上扩展。代码块给出可独立验证的核心算法，完整的协议适配、界面和集成测试由各日补齐。
 
-## 一、贯穿六课的实验
+## 一、贯穿六日的实验
 
-第 3 课起用户可以提自然语言任务，第 7 课已提供笔记和算术两个离线场景。用 `python3 -m src.agent_harness_from_scratch --notes --html replay-notes.html` 并行观察日常任务：第 9 课逐片显示笔记答复，第 10 课改变笔记长度，第 11 课在保存偏好后恢复，第 12 课按需读取笔记整理指南，第 13 课通过受控的外部工具读取样例笔记，第 14 课替换笔记首行并检查答案随之变化。
+第 3 日起用户可以提自然语言任务，第 7 日已提供笔记和算术两个离线场景。用 `python3 -m src.agent_harness_from_scratch --notes --html replay-notes.html` 并行观察日常任务：第 9 日逐片显示笔记答复，第 10 日改变笔记长度，第 11 日在保存偏好后恢复，第 12 日按需读取笔记整理指南，第 13 日通过受控的外部工具读取样例笔记，第 14 日替换笔记首行并检查答案随之变化。
 
 算术场景用于比较不同实现的行为。沿用 [demo.py](../src/agent_harness_from_scratch/demo.py) 的任务“记住简洁偏好，列计划，委派计算 2 + 3，再加 9”。先运行以下基线。
 
@@ -16,22 +16,22 @@ python3 -m src.agent_harness_from_scratch --html replay.html
 python3 -m src.agent_harness_from_scratch --budget 5 --html replay-small.html
 ```
 
-默认答案为 14。最后一条命令预期失败，主任务最后一次请求看得见计划完成，看不见 `sum` 的结果。读完[第 7 课](07-harness.md)和[第 8 课](08-replay.md)，再按下表推进。
+默认答案为 14。最后一条命令预期失败，主任务最后一次请求看得见计划完成，看不见 `sum` 的结果。读完[第 7 日](07-harness.md)和[第 8 日](08-replay.md)，再按下表推进。
 
-| 课 | 先让学生预测 | 本课交付的能力 | 与下一课的关系 |
+| 日 | 先让学生预测 | 本日交付的能力 | 与下一日的关系 |
 | --- | --- | --- | --- |
-| [9](#lesson9) | 收到半个参数时能否执行工具 | 合并流式消息，实时展示事件 | 可以逐轮检查实际发送的输入 |
-| [10](#lesson10) | 同样 5 条消息，何时仍会超限 | 输入预算与可追溯的事实压缩 | 明确哪些状态需要保存 |
-| [11](#lesson11) | 中断后会不会再次执行委派 | 安全边界保存与恢复 | 把任务状态和外部资源分开 |
-| [12](#lesson12) | 十份操作指南都要放进首轮吗 | 目录发现与按需读取 | 形成外部能力的加载边界 |
-| [13](#lesson13) | 外部服务声明了工具，谁允许调用 | MCP 工具适配与本地授权 | 有多条可比较的执行路径 |
-| [14](#lesson14) | 两个系统都答对 14，哪个违反了约束 | 离线任务集与行为回归评测 | 用证据评价前五课的改变 |
+| [9](#day9) | 收到半个参数时能否执行工具 | 合并流式消息，实时展示事件 | 可以逐轮检查实际发送的输入 |
+| [10](#day10) | 同样 5 条消息，何时仍会超限 | 输入预算与可追溯的事实压缩 | 明确哪些状态需要保存 |
+| [11](#day11) | 中断后会不会再次执行委派 | 安全边界保存与恢复 | 把任务状态和外部资源分开 |
+| [12](#day12) | 十份操作指南都要放进首轮吗 | 目录发现与按需读取 | 形成外部能力的加载边界 |
+| [13](#day13) | 外部服务声明了工具，谁允许调用 | MCP 工具适配与本地授权 | 有多条可比较的执行路径 |
+| [14](#day14) | 两个系统都答对 14，哪个违反了约束 | 离线任务集与行为回归评测 | 用证据评价前五日的改变 |
 
-### 第 7 课起共用 Web 工作台
+### 第 7 日起共用 Web 工作台
 
-每课默认运行 `python3 -m src.agent_harness_from_scratch`。在 [web.py](../src/agent_harness_from_scratch/web.py) 接入实验参数，在 [workbench.html](../src/agent_harness_from_scratch/workbench.html) 左侧提供任务操作，Context 上限和后续配置统一放入右上角“设置”弹窗，右侧沿用时序图和上下文检查器。每课成稿先写浏览器操作和观察点，再给单次命令行复现方式。
+每日默认运行 `python3 -m src.agent_harness_from_scratch`。在 [web.py](../src/agent_harness_from_scratch/web.py) 接入实验参数，在 [workbench.html](../src/agent_harness_from_scratch/workbench.html) 左侧提供任务操作，Context 上限和后续配置统一放入右上角“设置”弹窗，右侧沿用时序图和上下文检查器。每日成稿先写浏览器操作和观察点，再给单次命令行复现方式。
 
-| 课 | 左侧操作 | 右侧观察 |
+| 日 | 左侧操作 | 右侧观察 |
 | --- | --- | --- |
 | 9 | 开启流式模式 | 展开一条回复的分片和草稿 |
 | 10 | 调整预算与压缩策略 | 查看输入成本、裁剪组和事实来源 |
@@ -42,26 +42,26 @@ python3 -m src.agent_harness_from_scratch --budget 5 --html replay-small.html
 
 ### 代码边界
 
-- 阅读顺序为 [循环](../src/agent_harness_from_scratch/loop.py) → [离线模型](../src/agent_harness_from_scratch/demo.py) → [命令行](../src/agent_harness_from_scratch/__main__.py) → [回放模板](../src/agent_harness_from_scratch/replay.html) → [基线测试](../src/agent_harness_from_scratch/test_harness.py)。第 1–6 课快照继续冻结。
-- 保留 `run(task, model, *, ...) -> (answer, history)`、`model(context, tools=schemas)`、`emit(event)`。普通调用继续走原路径。每课只在具体接入点新增一个可选分支，先写纯函数，再接循环。不要提前搭建插件框架。
+- 阅读顺序为 [循环](../src/agent_harness_from_scratch/loop.py) → [离线模型](../src/agent_harness_from_scratch/demo.py) → [命令行](../src/agent_harness_from_scratch/__main__.py) → [回放模板](../src/agent_harness_from_scratch/replay.html) → [基线测试](../src/agent_harness_from_scratch/test_harness.py)。第 1–6 日快照继续冻结。
+- 保留 `run(task, model, *, ...) -> (answer, history)`、`model(context, tools=schemas)`、`emit(event)`。普通调用继续走原路径。每日只在具体接入点新增一个可选分支，先写纯函数，再接循环。不要提前搭建插件框架。
 - 已有顺序为 `start → (request → response → [call → result] × N) × M → finish/error`。委派时，子任务的全部事件夹在父任务的 call 和 result 之间。保留 `kind/source/target/data/agent/step/history/context`。新事件只在开启功能后产生。事件编号仅用于演示，测试按角色、轮次、调用 ID 和事件类型定位。
-- 第 9 课起给每个循环分配 `run_id`，另记 `parent_run_id` 和触发委派的 `parent_call_id`。主子共享一个顺序编号生成器。多次委派即使子任务步数相同也能区分。快照不能引用随后会变动的列表。
+- 第 9 日起给每个循环分配 `run_id`，另记 `parent_run_id` 和触发委派的 `parent_call_id`。主子共享一个顺序编号生成器。多次委派即使子任务步数相同也能区分。快照不能引用随后会变动的列表。
 - 统一术语。History 是当前任务已提交的完整消息，Context 是最近实际发给模型的消息，工具定义单列。草稿、预算报告和保存状态放在事件 data。若请求尚未发出，不得把候选窗口显示成已发送。
 - 默认 Python 3.10+、标准库、无密钥、无网络即可完成必做实验。在线模型、精确分词器及外部 SDK 另列选修。所有演示使用虚构数据和临时目录。
 
-### 每课成稿模板
+### 每日成稿模板
 
 1. 用一个失败案例开场，给出命令、预测题和可核对的输出。
-2. 画出本课新增的一条数据流，标清数据由谁生成、谁可见、何时丢弃。
+2. 画出本日新增的一条数据流，标清数据由谁生成、谁可见、何时丢弃。
 3. 展示上一版循环的接入位置，逐段解释核心代码，给出完整可运行实现。
 4. 并排运行基线和新方案，指出回放中应暂停的事件和消息字段。
 5. 给出可独立运行的最小实现和正常、异常测试。
-6. 以能力边界、一道反例题和下一课的问题结束。
+6. 以能力边界、一道反例题和下一日的问题结束。
 
-每课创建 `doc/NN-topic.md`、`src/agent_harness_from_scratch/<模块>.py`，集成测试放在 `src/agent_harness_from_scratch/test_<模块>.py`。下文的命令是成稿后应支持的接口。完成一课后再更新中英文课程导航。
+每日创建 `doc/NN-topic.md`、`src/agent_harness_from_scratch/<模块>.py`，集成测试放在 `src/agent_harness_from_scratch/test_<模块>.py`。下文的命令是成稿后应支持的接口。完成一日后再更新中英文课程导航。
 
-<a id="lesson9"></a>
-## 第 9 课　Streaming 与实时信息流
+<a id="day9"></a>
+## 第 9 日　Streaming 与实时信息流
 
 **文件**　`09-streaming.md` · `streaming.py`
 
@@ -102,16 +102,16 @@ def assemble(chunks, on_delta):
 
 **接入**　在 `record("request", ...)` 后，启用流式时用 `assemble(stream_model(context, tools=schemas), lambda p: record("delta", "LLM", "Harness", p))` 取得 reply。继续走原有 response、validate_reply、追加历史和执行工具的路径。子循环透传流式设置。离线适配器每轮只调用一次 demo_model，然后拆分其返回值。不要对每个分片重新调用模型。
 
-**可视化**　沿用第 7 课 POST /run 的 NDJSON 事件流。将新增 delta 合并显示在对应模型回复下，浏览历史事件时只读取浏览器已收到的数据。草稿区按 run_id、step、index 合并，response 到达后清空。保留独立 HTML 导出。标签明确区分离线模拟分片与真实网络流。
+**可视化**　沿用第 7 日 POST /run 的 NDJSON 事件流。将新增 delta 合并显示在对应模型回复下，浏览历史事件时只读取浏览器已收到的数据。草稿区按 run_id、step、index 合并，response 到达后清空。保留独立 HTML 导出。标签明确区分离线模拟分片与真实网络流。
 
 **验收**　运行 `python3 -m src.agent_harness_from_scratch --stream --html replay-stream.html`，在工作台勾选流式模式完成同一实验。验证首个 delta 早于 response、交错两次调用可正确配对、断流无工具执行、普通与流式最终 History 一致。演示暂停后继续播放，工具计数不变。
 
-<a id="lesson10"></a>
-## 第 10 课　Token 预算与上下文压缩
+<a id="day10"></a>
+## 第 10 日　Token 预算与上下文压缩
 
 **文件**　`10-context-budget.md` · `context_budget.py`
 
-**失败实验**　用短文本和一万字文本替换同一条工具结果。两者都能通过消息条数限制。再复现第 8 课预算 5 的失败，区分“输入太长”和“关键信息丢失”。
+**失败实验**　用短文本和一万字文本替换同一条工具结果。两者都能通过消息条数限制。再复现第 8 日预算 5 的失败，区分“输入太长”和“关键信息丢失”。
 
 **讲解顺序**　先统计完整请求，再预留输出空间，按完整调用组裁剪，最后用结构化事实补回被裁掉的计算结果。将估算器作为参数传入。离线可用 JSON 的 UTF-8 字节数，界面标注 bytes。只有匹配具体模型的计数器才标 token，所有限额和预留量使用同一单位。
 
@@ -136,14 +136,14 @@ def fit(head, groups, tools, measure, limit, reserve):
     return deepcopy(window + tail), cost(window + tail)
 ```
 
-**接入**　先复制 system、user 并注入记忆、计划。复用第 6 课 context.py 的分组逻辑，先用原 budget 限制条数，再对候选组应用 fit。每个组包含一条 assistant 和其所有 tool 结果。工具 schema 也计费。对比原历史定位被裁掉的组。
+**接入**　先复制 system、user 并注入记忆、计划。复用第 6 日 context.py 的分组逻辑，先用原 budget 限制条数，再对候选组应用 fit。每个组包含一条 assistant 和其所有 tool 结果。工具 schema 也计费。对比原历史定位被裁掉的组。
 
 **压缩的关键一步**　仅从主任务成功的 add 结果提取 `{"call_id":"sum","value":14}`，用 run_id、轮次和调用 ID 标识来源。把最近一条被裁掉的数值作为参考数据附在 user 副本上，再对保留组重新计费。若事实导致最新组放不下，显式报告冲突。不要把任意工具文本提升到 system。现有 demo_model 最后一轮只搜索 tool 消息，新增实验模型须在找不到 sum 时读取约定的结构化事实，并验证数值类型。禁止硬编码 14。
 
 **可视化与验收**　request.data 增加单位、限额、预留、实际输入、丢弃组和事实来源。运行 `python3 -m src.agent_harness_from_scratch --budget 5 --compact --html replay-compact.html` 应恢复 14，关闭 compact 仍复现失败。把 9 换成 10 应返回 15。测试刚好装下、增加一个单位、工具定义过大、固定头超限、无孤立结果和原历史不变。
 
-<a id="lesson11"></a>
-## 第 11 课　Session、Checkpoint 与中断恢复
+<a id="day11"></a>
+## 第 11 日　Session、Checkpoint 与中断恢复
 
 **文件**　`11-checkpoint.md` · `checkpoint.py`
 
@@ -186,8 +186,8 @@ def next_step(state, max_steps):
 
 **可视化与验收**　展示 checkpoint、resume 及上一轮完成编号。用 `python3 -m src.agent_harness_from_scratch --checkpoint state.json --stop-after 2` 和 `python3 -m src.agent_harness_from_scratch --resume state.json` 演示。恢复后首次主请求为第 3 轮，合并两段轨迹只出现一次 delegate，最终 History 与连续运行一致。拒绝损坏文件、未知版本、半批结果、耗尽轮次及 finished 重跑。检查点含明文，用临时目录并忽略本地状态文件。
 
-<a id="lesson12"></a>
-## 第 12 课　Skills 与渐进式加载
+<a id="day12"></a>
+## 第 12 日　Skills 与渐进式加载
 
 **文件**　`12-skills.md` · `skills.py`
 
@@ -215,12 +215,12 @@ def read_skill(root, catalog, name, max_bytes=4096):
     return data.decode("utf-8")
 ```
 
-**接入**　仅主任务显式传入目录时，向 schemas 增加 read_skill(name)，在构造 allowed 之前完成。目录描述计入第 10 课预算。execute 按名称查表，拒绝模型传入路径。仅在成功调用后把正文作为 tool 结果返回。窗口裁剪后允许再次读取，缓存文件内容不等于模型仍看得到它。恢复时重新验证目录，不能从检查点获得新的读取权限。
+**接入**　仅主任务显式传入目录时，向 schemas 增加 read_skill(name)，在构造 allowed 之前完成。目录描述计入第 10 日预算。execute 按名称查表，拒绝模型传入路径。仅在成功调用后把正文作为 tool 结果返回。窗口裁剪后允许再次读取，缓存文件内容不等于模型仍看得到它。恢复时重新验证目录，不能从检查点获得新的读取权限。
 
 **验收**　`verify.md` 要求把两个加数交换后再算一次；独立离线场景先读指南，再执行 add(5,9) 和 add(9,5)，校验相等。运行 `python3 -m src.agent_harness_from_scratch --scenario skills --html replay-skills.html`。展示目录、选中项、正文首次出现的请求和输入成本。测试首轮无正文、无关指南从未进入请求、子任务不可见、未知名称、越界软链接和超长文件均被拒绝。注明演示假设目录由本地作者维护。
 
-<a id="lesson13"></a>
-## 第 13 课　通过 MCP 接入外部工具
+<a id="day13"></a>
+## 第 13 日　通过 MCP 接入外部工具
 
 **文件**　`13-mcp.md` · `mcp_tools.py`
 
@@ -263,8 +263,8 @@ def invoke(rpc, routes, name, args):
 
 **可视化与验收**　运行 `python3 -m src.agent_harness_from_scratch --scenario mcp --html replay-mcp.html`。将主任务最后的 add 改为 math__add，子任务仍用内置 add。在 Tools 详情展示服务名、远端名、请求 ID 和返回文本。测试同名隔离、未批准工具不暴露也不能直接调用、错误结果可见、超时后无残留子进程、离线答案仍为 14。
 
-<a id="lesson14"></a>
-## 第 14 课　Evaluation 与行为回归
+<a id="day14"></a>
+## 第 14 日　Evaluation 与行为回归
 
 **文件**　`14-evaluation.md` · `evaluation.py`
 
@@ -304,7 +304,7 @@ def evaluate(answer, events, expected, required_delegations):
 
 ### 交付自检
 
-- 新读者能否只靠本课命令复现失败、修复与回放？离线演示是否真的执行工具？
+- 新读者能否只靠本日命令复现失败、修复与回放？离线演示是否真的执行工具？
 - 同一个变量在源代码、图示、回放与测验中是否含义一致？新增事件是否有可读标签和不会破坏旧轨迹的默认显示？
 - 是否包含一个正常样例、一个反例、一个边界测试？旧测试和默认演示是否仍通过？
 - 分享的轨迹、状态和报告是否只含虚构数据？是否列出未实测的在线路径和简化假设？
