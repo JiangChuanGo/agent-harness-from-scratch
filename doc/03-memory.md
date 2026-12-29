@@ -15,7 +15,7 @@
 
 ## 1. 配置模型
 
-沿用第 1 日在项目根目录 `config.json` 中配置的模型（见[第 1 日](01-loop.md)）。在项目根目录运行：
+沿用第 1 日在项目根目录 `config.json` 中配置的模型。在项目根目录运行：
 
 ```bash
 python3 -m src.days.day_03_memory.loop
@@ -170,5 +170,3 @@ sequenceDiagram
 ```
 
 > 本日对应图中的第 3 日版本：`A->>L` 之前，harness 先读取长期记忆并注入 system 消息；当模型调用 `remember` 工具时，`A->>T` 实际执行的是写入 `MemoryStore` 并持久化到 JSON 文件。
-
-下一步：[第 4 日：Permission](04-permission.md)。

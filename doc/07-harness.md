@@ -77,10 +77,8 @@ for e in events:
 - JSON 参数错误、未知工具或权限拒绝会产生带原 ID 的错误观察。模型下一轮可以纠正它。
 - 如果最新调用组放不进窗口，直接终止，避免模型反复看到初始目标。计划勾选仅代表模型报告进度，不能证明答案正确。
 
-在项目根目录的 `config.json` 中填写 DeepSeek 配置（见[第 1 日](01-loop.md)）后，可显式切换到真实模型。`config.json` 已加入 `.gitignore`，可参考 `config.example.json` 创建；环境变量优先于配置文件，修改配置后需要重启服务。请求会发送到配置的服务，调用顺序和费用取决于服务。
+在项目根目录的 `config.json` 中填写 DeepSeek 配置后，可显式切换到真实模型。`config.json` 已加入 `.gitignore`，可参考 `config.example.json` 创建；环境变量优先于配置文件，修改配置后需要重启服务。请求会发送到配置的服务，调用顺序和费用取决于服务。
 
 ```bash
 python3 -m src.agent_harness_from_scratch --live "委派计算 2 + 3，再把结果加 9" --html replay-live.html
 ```
-
-下一步：[第 8 日：交互回放](08-replay.md)。

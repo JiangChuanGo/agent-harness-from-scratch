@@ -12,7 +12,7 @@
 
 ## 1. 配置模型
 
-沿用第 1 日在项目根目录 `config.json` 中配置的模型（见[第 1 日](01-loop.md)）。在项目根目录运行：
+沿用第 1 日在项目根目录 `config.json` 中配置的模型。在项目根目录运行：
 
 ```bash
 python3 -m src.days.day_06_subagent.loop
@@ -119,5 +119,3 @@ sequenceDiagram
 > 本日对应图中的第 6 日版本：当主 Agent 调用 `delegate` 工具时，`A->>T` 实际启动一个拥有独立 `messages`、独立工具集和独立步数预算的子 Agent；子 Agent 完成后只把最终结果作为工具观察消息返回给主 Agent。
 
 至此 6 个阶段完成：从最小循环一路构建到带工具、消息、真实 LLM、Tool Calling、上下文裁剪、长期记忆、权限控制、计划和子 Agent 的 harness。后续可以把这些能力整理进 `src/agent_harness_from_scratch/`，形成完整可复用的包。
-
-下一步：[第 7 日：组装 Harness](07-harness.md)。

@@ -14,7 +14,7 @@
 
 ## 1. 配置模型
 
-沿用第 1 日在项目根目录 `config.json` 中配置的模型（见[第 1 日](01-loop.md)）。在项目根目录运行：
+沿用第 1 日在项目根目录 `config.json` 中配置的模型。在项目根目录运行：
 
 ```bash
 python3 -m src.days.day_04_permission.loop
@@ -128,5 +128,3 @@ sequenceDiagram
 ```
 
 > 本日对应图中的第 4 日版本：在 `A->>T` 之前增加权限检查；写工具需要审批回调允许，文件路径必须位于工作区内，拒绝结果作为工具观察消息返回给模型。
-
-下一步：[第 5 日：Planning](05-planning.md)。

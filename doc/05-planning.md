@@ -11,7 +11,7 @@
 
 ## 1. 配置模型
 
-沿用第 1 日在项目根目录 `config.json` 中配置的模型（见[第 1 日](01-loop.md)）。在项目根目录运行：
+沿用第 1 日在项目根目录 `config.json` 中配置的模型。在项目根目录运行：
 
 ```bash
 python3 -m src.days.day_05_planning.loop
@@ -145,5 +145,3 @@ sequenceDiagram
 ```
 
 > 本日对应图中的第 5 日版本：`A->>L` 之前，harness 把 `Plan.render()` 注入 system 消息；当模型调用 `set_plan` 或 `complete_step` 时，`A->>T` 实际更新的是 harness 持有的计划状态。
-
-下一步：[第 6 日：SubAgent](06-subagent.md)。

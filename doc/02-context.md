@@ -13,7 +13,7 @@
 
 ## 1. 配置模型
 
-沿用第 1 日在项目根目录 `config.json` 中配置的模型（见[第 1 日](01-loop.md)）。在项目根目录运行：
+沿用第 1 日在项目根目录 `config.json` 中配置的模型。在项目根目录运行：
 
 ```bash
 python3 -m src.days.day_02_context.loop
@@ -140,5 +140,3 @@ sequenceDiagram
 ```
 
 > 本日对应图中的第 2 日版本：`A->>L` 之前多了一步 `build_context(messages, max_context_messages)`，只发送预算内的上下文；`A->>A` 追加 assistant 消息和工具结果时仍然写入完整历史。
-
-下一步：[第 3 日：Memory](03-memory.md)。
