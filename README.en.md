@@ -121,15 +121,7 @@ python3 -m src.days.day_05_planning.loop
 python3 -m src.days.day_06_subagent.loop
 ```
 
-The offline demo for day 1 needs no API key; `--live` and days 2–6 require an OpenAI-compatible service to be configured first:
-
-```bash
-export LLM_BASE_URL="https://api.deepseek.com"
-export LLM_API_KEY="sk-..."
-export LLM_MODEL="deepseek-flash"
-```
-
-From day 7, the web workbench and `--live` can also read `config.json` from the project root. Copy the template and fill in your DeepSeek API key:
+The offline demo for day 1 needs no API key; `--live` and days 2–6 require an OpenAI-compatible service to be configured first. Copy the template in the project root and fill in your DeepSeek API key:
 
 ```bash
 cp config.example.json config.json
@@ -145,7 +137,7 @@ cp config.example.json config.json
 }
 ```
 
-`config.json` is listed in `.gitignore` and will not be committed to Git. Environment variables take precedence over the config file; restart the web service after changing the config. `config.example.json` contains placeholders only and no real key.
+The demos for days 1–6 and the web workbench and `--live` from day 7 all read the same `config.json`. `config.json` is listed in `.gitignore` and will not be committed to Git. You can also override the config with the environment variables `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL`; restart the web service after changing the config. `config.example.json` contains placeholders only and no real key.
 
 See [doc/01-loop.md](doc/01-loop.md), [doc/02-context.md](doc/02-context.md), [doc/03-memory.md](doc/03-memory.md), [doc/04-permission.md](doc/04-permission.md), [doc/05-planning.md](doc/05-planning.md), [doc/06-subagent.md](doc/06-subagent.md), [doc/07-harness.md](doc/07-harness.md), [doc/08-replay.md](doc/08-replay.md), and the day 9–14 docs for details.
 

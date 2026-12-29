@@ -1,6 +1,6 @@
 # 第 1 天：从硬编码循环到原生 Tool Calling
 
-这一日把 Agent harness 最核心的一段路一次走完：从最简单的硬编码循环开始，把决策交给大模型，再用消息记录每一轮，最后引入原生 Tool Calling，让模型自主选择 `add_one` 或 `add_two` 完成计数任务。
+我们将实现最简单的 Agent Loop，解决最简单的数数功能，但是完全由 LLM 驱动。
 
 完整示例在 [`src/days/day_01_loop/`](../src/days/day_01_loop/)。在项目根目录运行：
 
@@ -8,34 +8,33 @@
 python3 -m src.days.day_01_loop.loop
 ```
 
-离线演示默认使用模拟模型，不需要 API Key，输出：
+这里使用一个函数模拟模型，不需要 API Key，函数的行为如下：
 
 ```text
 第 1 轮：count=0 → add_two({})
 第 2 轮：count=2 → add_two({})
 第 3 轮：count=4 → add_one({})
 第 4 轮：count=5 → 最终回复：完成，计数是 5。
-最终结果：5
-
-消息历史：
-system: 你是一个计数器 Agent。使用 add_one 或 add_two 工具把计数从 0 增加到用户给出的目标值。工具会返回新的计数。达到目标后不要继续调用工具，直接用一句话回复最终结果。
-user: 目标：5
-assistant: tool_calls=[add_two({})]
-tool (call_001): 2
-assistant: tool_calls=[add_two({})]
-tool (call_002): 4
-assistant: tool_calls=[add_one({})]
-tool (call_003): 5
-assistant: 完成，计数是 5。
 ```
 
-配置好模型环境变量后，加上 `--live` 可以让真实大模型完成同一个任务：
+在项目根目录准备配置文件 `config.json` 并填写 API Key 后，加上 `--live` 可以让真实大模型完成同一个任务：
 
 ```bash
-export LLM_BASE_URL="https://api.deepseek.com"
-export LLM_API_KEY="sk-..."
-export LLM_MODEL="deepseek-flash"
+cp config.example.json config.json
+# 编辑 config.json，填写 llm.api_key
 python3 -m src.days.day_01_loop.loop --live
+```
+
+`config.json` 已加入 `.gitignore`，不会被提交到 Git：
+
+```json
+{
+  "llm": {
+    "base_url": "https://api.deepseek.com",
+    "api_key": "sk-...",
+    "model": "deepseek-flash"
+  }
+}
 ```
 
 ## 1. 从硬编码循环开始
@@ -184,8 +183,8 @@ except ValueError as exc:
 
 接入真实模型时，harness 的结构不变，只是把 `mock_model()` 换成 HTTP 请求。[`client.py`](../src/days/day_01_loop/client.py) 只使用 Python 标准库请求 OpenAI 兼容的 Chat Completions API：
 
-1. 从环境变量读取 `LLM_BASE_URL`、`LLM_API_KEY` 和 `LLM_MODEL`；
-2. 向 `{LLM_BASE_URL}/chat/completions` 发送 POST 请求，请求体包含 `model`、`messages` 和 `temperature: 0`；
+1. 从项目根目录的 `config.json` 读取 `llm.base_url`、`llm.api_key` 和 `llm.model`（环境变量 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` 优先）；
+2. 向 `{base_url}/chat/completions` 发送 POST 请求，请求体包含 `model`、`messages` 和 `temperature: 0`；
 3. 返回 `choices[0].message`；
 4. 对缺少密钥、HTTP 错误、网络错误和异常响应格式给出可读的 `RuntimeError`。
 

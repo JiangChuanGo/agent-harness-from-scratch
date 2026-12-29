@@ -121,15 +121,7 @@ python3 -m src.days.day_05_planning.loop
 python3 -m src.days.day_06_subagent.loop
 ```
 
-第 1 日的离线演示不需要 API Key；加上 `--live` 以及运行第 2–6 日需要先配置 OpenAI 兼容服务：
-
-```bash
-export LLM_BASE_URL="https://api.deepseek.com"
-export LLM_API_KEY="sk-..."
-export LLM_MODEL="deepseek-flash"
-```
-
-第 7 日起的 Web 工作台与 `--live` 也可以直接读取项目根目录的 `config.json`。先复制模板，再填写 DeepSeek API Key：
+第 1 日的离线演示不需要 API Key；加上 `--live` 以及运行第 2–6 日需要先配置 OpenAI 兼容服务。在项目根目录复制配置模板，再填写 DeepSeek API Key：
 
 ```bash
 cp config.example.json config.json
@@ -145,7 +137,7 @@ cp config.example.json config.json
 }
 ```
 
-`config.json` 已加入 `.gitignore`，不会被提交到 Git。环境变量优先于配置文件；修改配置后需要重启 Web 服务。`config.example.json` 只保留占位符，不包含真实密钥。
+第 1–6 日的演示以及第 7 日起的 Web 工作台与 `--live` 都读取同一份 `config.json`。`config.json` 已加入 `.gitignore`，不会被提交到 Git。也可以用环境变量 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` 覆盖配置；修改配置后需要重启 Web 服务。`config.example.json` 只保留占位符，不包含真实密钥。
 
 详细说明见 [doc/01-loop.md](doc/01-loop.md)、[doc/02-context.md](doc/02-context.md)、[doc/03-memory.md](doc/03-memory.md)、[doc/04-permission.md](doc/04-permission.md)、[doc/05-planning.md](doc/05-planning.md)、[doc/06-subagent.md](doc/06-subagent.md)、[doc/07-harness.md](doc/07-harness.md)、[doc/08-replay.md](doc/08-replay.md) 以及第 9–14 日文档。
 

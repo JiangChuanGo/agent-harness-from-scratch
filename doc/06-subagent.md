@@ -12,15 +12,7 @@
 
 ## 1. 配置模型
 
-沿用前面的环境变量：
-
-```bash
-export LLM_BASE_URL="https://api.deepseek.com"
-export LLM_API_KEY="sk-..."
-export LLM_MODEL="deepseek-flash"
-```
-
-在项目根目录运行：
+沿用第 1 日在项目根目录 `config.json` 中配置的模型（见[第 1 日](01-loop.md)）。在项目根目录运行：
 
 ```bash
 python3 -m src.days.day_06_subagent.loop

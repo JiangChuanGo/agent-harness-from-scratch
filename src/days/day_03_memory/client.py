@@ -1,19 +1,23 @@
 """第 3 日：支持原生 Tool Calling 的模型客户端。"""
 
 import json
-import os
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+from ..config import llm_settings
 
 
 def call_model(messages: list[dict], tools: list[dict] | None = None) -> dict:
     """调用模型，返回 choices[0].message（可能包含 tool_calls）。"""
-    base_url = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-    api_key = os.environ.get("LLM_API_KEY", "").strip()
-    model = os.environ.get("LLM_MODEL", "gpt-4o-mini")
+    settings = llm_settings()
+    base_url = settings["base_url"]
+    api_key = settings["api_key"]
+    model = settings["model"]
 
     if not api_key:
-        raise RuntimeError("请先设置 LLM_API_KEY 环境变量")
+        raise RuntimeError(
+            "请先在项目根目录的 config.json 中填写 llm.api_key，或设置 LLM_API_KEY 环境变量"
+        )
 
     request_body = {
         "model": model,
