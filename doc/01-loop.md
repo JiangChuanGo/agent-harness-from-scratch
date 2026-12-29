@@ -1,23 +1,16 @@
 # 第 1 天：从硬编码循环到原生 Tool Calling
 
-我们将实现最简单的 Agent Loop，解决最简单的数数功能，但是完全由 LLM 驱动。
+我们将实现最简单的 Agent Loop，解决一个简单的任务：从 0 数到 5，完全由 LLM 驱动。
 
-完整示例在 [`src/days/day_01_loop/`](../src/days/day_01_loop/)。在项目根目录运行：
+示例在 [`src/days/day_01_loop/`](../src/days/day_01_loop/)。
+
+示例无需 LLM API key 也可以运行，默认使用一个函数模拟模型。在项目根目录运行：
 
 ```bash
 python3 -m src.days.day_01_loop.loop
 ```
 
-这里使用一个函数模拟模型，不需要 API Key，函数的行为如下：
-
-```text
-第 1 轮：count=0 → add_two({})
-第 2 轮：count=2 → add_two({})
-第 3 轮：count=4 → add_one({})
-第 4 轮：count=5 → 最终回复：完成，计数是 5。
-```
-
-在项目根目录准备配置文件 `config.json` 并填写 API Key 后，加上 `--live` 可以让真实大模型完成同一个任务：
+如果你有 OpenAI 标准的 LLM API，在项目根目录准备配置文件 `config.json` 并填写 API Key 后，加上 `--live` 可以让真实大模型完成同一个任务：
 
 ```bash
 cp config.example.json config.json
@@ -25,37 +18,23 @@ cp config.example.json config.json
 python3 -m src.days.day_01_loop.loop --live
 ```
 
-`config.json` 已加入 `.gitignore`，不会被提交到 Git：
-
-```json
-{
-  "llm": {
-    "base_url": "https://api.deepseek.com",
-    "api_key": "sk-...",
-    "model": "deepseek-flash"
-  }
-}
-```
-
 ## 1. 从硬编码循环开始
 
-先看一个最简单的任务：从 0 数到 3。直接写代码就能解决：
+先看一个最简单的任务：从 0 数到 5。直接写代码就能解决：
 
 ```python
 count = 0
-while count < 3:
+while count < 5:
     count += 1
 ```
 
-代码一目了然，但判断条件和执行动作都写死在程序里。如果任务是“报错清掉就停”“文件改完就停”，难道要为每个任务写一个 `while` 循环吗？
-
-换个角度看这个循环：
+代码一目了然，不过我们的目标是解决通用问题，依靠这样的硬编码显然是不行的。换个角度看这个循环：
 
 - `count`：当前状态，记录已经数到多少；
-- `count < 3`：判断什么时候结束；
+- `count < 5`：判断什么时候结束；
 - `count += 1`：执行动作，计数加 1。
 
-Harness 的起点就是**决策和执行分开**：把“下一步做什么”的判断交给模型，循环本身只负责调用模型、执行动作和更新状态。
+让我们先把 `count < 5` 的判定工作交给 LLM，不再直接依赖代码判定。
 
 ## 2. 加入模型决策
 
@@ -66,38 +45,33 @@ def mock_model(count: int, target: int) -> str:
     return "add_one" if count < target else "done"
 ```
 
+如果 count 达到 target，就返回 "done"，否则就返回一个函数名 “add_one”，要求 harness 将 count 加 1。
+
 把任务包装进 `run()`：
 
 ```python
 def run(target: int, max_steps: int = 10) -> int:
     count = 0
-    for step in range(1, max_steps + 1):
+    for _ in range(max_steps):
         action = mock_model(count, target)
-        print(f"第 {step} 轮：count={count} → {action}")
 
         if action == "done":
             return count
-        if action != "add_one":
-            raise ValueError(f"未知动作：{action}")
-
         # 由 harness 执行动作，下一轮模型会看到新的 count。
         count += 1
-
-    raise RuntimeError(f"已用完 {max_steps} 轮，尚未收到 done（count={count}）")
 ```
 
 这个 `run()` 已经是最小的 harness：
 
 1. 持有状态 `count`，初始值为 0；
 2. 每轮调用模型做决策，模型只会返回 `add_one` 或 `done`；
-3. 返回 `done` 就结束循环并返回当前计数；返回 `add_one` 就给 `count` 加 1；未知动作抛出 `ValueError`；
-4. 用 `max_steps` 限制循环次数，即使模型一直不说 `done`，程序也能停下来。
+3. 返回 `done` 就结束循环并返回当前计数；返回 `add_one` 就给 `count` 加 1。
 
-这里也埋着一个重要区别：**模型说完成，不等于目标真的达成**。如果把 `mock_model` 改成计数达到 2 就提前返回 `done`，当 `target=3` 时程序会返回 2。模型可能误判，所以后续需要工具结果、校验和权限等机制约束它，而不能只听模型的口头汇报。
+注意到循环受到 `max_steps` 限制，即使模型一直不说 `done`，也不会变成死循环，前面提到 LLM 的输出存在一定的随机性，特别是复杂的条件判定可能出现幻觉，harness 需要为这种情况兜底（实际代码在超过 `max_steps` 后会抛出异常）。
 
-## 3. 把动作变成工具
+## 3. 第一个 Tool
 
-硬编码的 `count += 1` 只能做一件事。把动作移出循环，定义成工具，并登记到注册表：
+虽然 LLM 能返回 `add_one` 的指示，但是目前代码还是硬编码的 `count += 1`，严格来说不算执行 LLM 的动作。现在将这个操作移到 Loop 外，定义成一个函数，功能是让 count 加 1，当 LLM 提示调用 `add_one` 时调用它。另外再实现一个函数，功能是让 count 加 2，当 LLM 提示调用 `add_two` 时调用它。
 
 ```python
 def add_one(count: int) -> int:
@@ -114,7 +88,9 @@ TOOLS = {
 }
 ```
 
-模型不再直接改状态，而是返回工具名和参数：
+`TOOLS` 是当前 harness 提供的 tools 字典。很容易看到，如果 LLM 要求调用一个不存在的工具 `add_three`，harness 是无法执行的。
+
+修改 `mock_model`，它可能返回以下 3 种结果：
 
 ```python
 {"tool": "add_one", "arguments": {}}
@@ -122,24 +98,35 @@ TOOLS = {
 {"tool": "done", "arguments": {}}
 ```
 
-Harness 按名字查找并执行：
+Harness 可以通过 LLM 返回的 tool 名称，从 `TOOLS` 中尝试找到对应的函数，然后执行。
 
 ```python
 def execute_tool(name: str, count: int, arguments: dict[str, int]) -> int:
     tool = TOOLS.get(name)
-    if tool is None:
-        raise ValueError(f"未知工具：{name}")
-    try:
-        return tool(count, **arguments)
-    except TypeError as exc:
-        raise ValueError(f"工具 {name} 的参数不合法：{arguments}") from exc
+    return tool(count, **arguments)
 ```
 
-循环里不再出现加法，只剩下“决策 → 分发 → 执行 → 更新状态”。模型提议，harness 执行：工具是否合法、如何执行、状态怎么更新，都由 harness 决定。以后加入 `read_file`、`run_shell`、`search`，循环本身也不需要改动。
+此时 harness loop 看起来是这样：
+
+```python
+def run(target: int, max_steps: int = 10) -> int:
+    count = 0
+    for _ in range(max_steps):
+        assistant = mock_model(count, target)
+        name = assistant["tool"]
+        arguments = assistant["arguments"]
+
+        if name == "done":
+            return count
+
+        count = execute_tool(name, count, arguments)
+```
+
+循环里不再出现具体的动作，只剩下“决策 → 执行 → 更新状态”。模型提议，harness 执行：工具是否合法、如何执行、状态怎么更新，都由 harness 决定。后续加入 `read_file`、`run_shell`、`search`，harness 的这个核心循环也不会有太大变化。
 
 ## 4. 用消息记录每一轮
 
-前两步里，`run()` 直接把 `count` 传给模型，模型只知道“现在是几”，不知道之前做过什么。把每一轮交互记录成消息：
+真实的 LLM 决策，需要根据对话记录了解当前到底在做什么。Harness 需要将每一轮交互记录下来，就像聊天软件中的记录一样。对话中存在以下 4 种角色：
 
 | 角色 | 含义 |
 | --- | --- |
@@ -147,6 +134,8 @@ def execute_tool(name: str, count: int, arguments: dict[str, int]) -> int:
 | `user` | 用户提出的目标 |
 | `assistant` | 模型作出的决定 |
 | `tool` | 工具执行后的观察结果 |
+
+发送给 LLM 的交互记录中，第一条总是 "system" 约束 LLM，第二条总是 "user" 提出用户需求。
 
 ```python
 messages = [
@@ -157,27 +146,15 @@ messages = [
 
 每一轮：
 
-1. 模型读取完整消息历史，决定下一步动作；
-2. harness 把模型的决定追加为一条 `assistant` 消息；
+1. 模型根据完整消息历史，决定下一步动作；
+2. harness 将模型的决定追加到 messages 记录中，消息类型为 `assistant` ；
 3. 如果模型给出最终回复，循环结束并返回完整历史；
-4. 否则执行工具，把结果追加为一条 `tool` 消息；
-5. 下一轮模型看到的是变长后的完整历史。
+4. 如果 LLM 的决策中指示调用工具，就把结果追加为一条 `tool` 消息，注意，LLM 可能在一次决策中指示调用多个工具；
+5. 下一轮模型看到的是追加上述记录的完整历史。
 
-消息历史本身就是 harness 维护的状态。调试时可以完整回放一轮对话，后面的上下文管理、记忆和真实模型接入，也都会围绕消息列表展开。
+消息历史就是 harness 维护的状态。
 
-工具执行出错时，不必让整个程序崩溃。捕获 `ValueError` 后，把 `错误：...` 作为工具结果写回历史，模型下一轮就能看到错误并尝试修正：
-
-```python
-try:
-    count = execute_tool(name, count, arguments)
-except ValueError as exc:
-    messages.append({
-        "role": "tool",
-        "tool_call_id": tool_call_id,
-        "content": f"错误：{exc}",
-    })
-    continue
-```
+工具执行出错时，不必让 harness 抛出异常。harness 可以捕获错误后，把 `错误：...` 作为工具结果写回历史，模型下一轮就能看到错误并尝试修正。
 
 ## 5. 接入真实大模型
 
@@ -188,28 +165,24 @@ except ValueError as exc:
 3. 返回 `choices[0].message`；
 4. 对缺少密钥、HTTP 错误、网络错误和异常响应格式给出可读的 `RuntimeError`。
 
-如果模型只返回纯文本动作，就需要提示词约定加解析校验：
+如何请求 LLM API 不是目前的目标，这里不再赘述。
+
+如果模型只返回纯文本动作，就需要提示词约定加解析：
 
 ```python
 def parse_action(text: str) -> str:
     action = text.strip().strip("`").strip().lower()
-    if action not in {"add_one", "done"}:
-        raise ValueError(f"模型返回了无法识别的动作：{text!r}")
     return action
 ```
 
-真实模型不一定每次都严格遵循格式，可能回复 `"maybe"` 或一整段解释。更稳妥的做法是捕获解析错误，把模型原始回复追加为 `assistant` 消息，再追加一条纠正消息要求它重试；非法回复同样消耗一轮，`max_steps` 仍然能防止死循环。
-
-在还没引入原生 Tool Calling 时，工具观察结果只能包装成普通 `user` 消息，例如 `工具结果：count=1`。原因是真实 Chat Completions API 里的 `role: "tool"` 属于原生 Tool Calling 协议：它必须带 `tool_call_id`，并对应前一条 `assistant` 消息里的 `tool_calls`。只发 `{"role": "tool", "content": "1"}` 会被严格的服务端拒绝。协议里的角色名有严格语义，不能因为“这是工具产生的内容”就随意使用。
+真实模型不一定每次都严格遵循格式，可能回复 `"maybe"` 或一整段解释。解析后还需要检查动作是否在允许的集合 `{"add_one", "add_two", "done"}` 中；更稳妥的做法是捕获非法回复，把模型原始回复追加为 `assistant` 消息，再追加一条纠正消息要求它重试。
 
 ## 6. 引入原生 Tool Calling 协议
 
-原生 Tool Calling 把上面的约定变成结构化协议：
-
-- harness 通过 `tools` 参数把工具说明书发给模型；
-- 模型返回结构化的 `tool_calls` 数组；
-- harness 执行工具，并用带 `tool_call_id` 的 `tool` 消息回传结果；
-- 模型收到工具结果后继续决策，直到返回不带 `tool_calls` 的最终回复。
+前文其实简化了 LLM 调用工具的过程，现代 LLM API 对工具调用有一套事实协议，主要包括 3 部分：
+1. 必须先以 Json 格式通知 LLM 所有可用工具信息，如 名称、功能、参数等；
+2. LLM 输出的调用指示也采用 Json 格式，以数组形式列出所有调用工具的 调用id、名称、参数等；
+3. Harness 执行完工具调用后，再以 Json 格式在消息记录中追加工具调用结果，包含 调用id、输出。
 
 ### 工具 schema
 
@@ -238,6 +211,7 @@ TOOL_SCHEMAS = [
 
 模型只能看到 schema，看不到 Python 函数本身。两个工具都不需要参数：当前计数由 harness 持有，模型只需要决定调用哪个工具。
 
+
 ### 模型返回的 assistant 消息
 
 请求体新增 `tools` 字段后，模型可能返回工具调用：
@@ -256,6 +230,8 @@ TOOL_SCHEMAS = [
 }
 ```
 
+注意，其中的 `id` 由 LLM API 给出，由于同名工具可能被多次调用，只是参数不一样，LLM 依赖这个 id 将工具调用与其输出一一对应。
+
 也可能返回最终回复：
 
 ```json
@@ -264,7 +240,7 @@ TOOL_SCHEMAS = [
 
 ### 执行并回传
 
-每一轮的核心流程：
+Loop 的每一轮的核心流程：
 
 1. 调用模型，把返回的 assistant message 原样追加到 `messages`；
 2. 如果没有 `tool_calls`，说明模型给出了最终回复，循环结束；
@@ -287,58 +263,17 @@ TOOL_SCHEMAS = [
 
 一个 assistant message 里可能有多个 `tool_calls`，所以 `run()` 使用 `for` 循环逐个执行，并为每个调用各追加一条 `tool` 消息。真实模型可能调用不存在的工具，或者给出无法解析的参数；harness 不崩溃，而是用同一个 `tool_call_id` 追加一条 `错误：...` 的 `tool` 消息，不修改 `count`，继续处理后续调用或下一轮。
 
-## 7. 改写 `add_one` 并增加 `add_two`
+## 7. 多个工具的示例
 
-最早的 `add_one(count, amount=1)` 把“加多少”做成参数，模型只会在一个工具里传不同数字。这里把两个动作拆成两个明确的工具：
-
-```python
-def add_one(count: int) -> int:
-    """返回计数加 1 后的值。"""
-    return count + 1
-
-
-def add_two(count: int) -> int:
-    """返回计数加 2 后的值。"""
-    return count + 2
-```
-
-这样模型面对的不再是“一个工具加一个数字参数”，而是“从多个工具中选择更合适的那个”：
+当我们通知 LLM 现在有 `add_one` 和 `add_two` 两个函数可用，LLM 需要从多个工具中选择更合适的那个，对于 `mock_model`：
 
 - 距离目标还差 2 或更多时，调用 `add_two`；
 - 只差 1 时，调用 `add_one`；
 - 达到目标后不再调用工具，直接回复最终结果。
 
-离线演示里的 `mock_model()` 按这个规则返回原生 `tool_calls`；`--live` 则把同样的 `TOOL_SCHEMAS` 交给真实模型，由模型自己选择。无论哪种模型，harness 的主循环完全一样：
+`--live` 模式下 harness 会将 `TOOL_SCHEMAS` 交给真实模型，由模型自己选择。
 
-```python
-for step in range(1, max_steps + 1):
-    assistant = call_model(messages, tools=TOOL_SCHEMAS) if live else mock_model(messages)
-    messages.append(assistant)
-    tool_calls = assistant.get("tool_calls") or []
-
-    if not tool_calls:
-        return count, messages
-
-    for tool_call in tool_calls:
-        function = tool_call["function"]
-        name = function["name"]
-        tool_call_id = tool_call["id"]
-        try:
-            arguments = parse_arguments(function.get("arguments", "{}"))
-            count = execute_tool(name, count, arguments)
-        except ValueError as exc:
-            messages.append({
-                "role": "tool",
-                "tool_call_id": tool_call_id,
-                "content": f"错误：{exc}",
-            })
-            continue
-        messages.append({
-            "role": "tool",
-            "tool_call_id": tool_call_id,
-            "content": str(count),
-        })
-```
+上述两种情况下，harness 的循环完全一样。
 
 对照输出可以看到，目标为 5 时模型做了三次加法、四次决策：
 
@@ -349,11 +284,7 @@ for step in range(1, max_steps + 1):
 第 4 轮：count=5 → 最终回复：完成，计数是 5。
 ```
 
-日志打印的是**执行之前**的计数。模型并没有亲自执行加法，它只是每轮看一眼前面的工具结果，然后决定调用哪个工具或结束。`max_steps` 统计的是决策次数；目标为 3、`max_steps=2` 时会在收到最终回复前用完轮数并抛出 `RuntimeError`，而 `max_steps=3` 可以正常返回 3。
-
 ## 8. Agent 与 LLM 的交互时序
-
-把本日放回完整课程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
 
 ```mermaid
 sequenceDiagram
@@ -380,7 +311,6 @@ sequenceDiagram
     Note over A,L: 第 1 日：循环、消息与原生 Tool Calling<br/>第 2 日：按预算裁剪上下文<br/>第 3 日：长期记忆与记忆注入<br/>第 4 日：执行权限控制<br/>第 5 日：计划与任务跟踪<br/>第 6 日：子 Agent 任务委派<br/>第 7-8 日：组合 Harness 与交互回放<br/>第 9-14 日：流式、压缩、恢复、技能、MCP 与评测
 ```
 
-> 本日对应图中的原生 Tool Calling 版本：`mock_model()` 与 `--live` 都返回带 `tool_calls` 的 assistant 消息；工具结果以带 `tool_call_id` 的 `tool` 消息回传。
 
 ## 9. 小结
 
@@ -393,4 +323,4 @@ sequenceDiagram
 - **Tool Calling**：用 schema 描述工具，用 `tool_calls` 和 `tool_call_id` 配对调用与结果；
 - **`add_one` / `add_two`**：模型可以在多个工具之间自主选择。
 
-至此，harness 已经具备调用外部工具的基本能力。下一步的问题是：工具调用会让历史迅速膨胀，输入装不下时怎么办？见[第 2 日：上下文工程](02-context.md)。
+至此，harness 已经具备调用外部工具的基本能力。下一步：工具调用会让历史迅速膨胀，输入装不下时如何处理？[第 2 日：上下文工程](02-context.md)。
