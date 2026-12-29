@@ -72,6 +72,20 @@ def run(target: int, max_steps: int = 10) -> int:
 
 注意到循环受到 `max_steps` 限制，即使模型一直不说 `done`，也不会变成死循环，前面提到 LLM 的输出存在一定的随机性，特别是复杂的条件判定可能出现幻觉，harness 需要为这种情况兜底。
 
+```mermaid
+flowchart TD
+    A["初始化 count = 0"] --> B{"还有可用轮次吗？"}
+    B -->|否| E["抛出 RuntimeError"]
+    B -->|是| C["模型读取 count 和 target"]
+    C -->|add_one| D["Harness 将 count 加 1"]
+    D --> B
+    C -->|done| F["返回当前 count"]
+    C -->|未知动作| G["抛出 ValueError"]
+    style C fill:#e8edff,stroke:#526ac2,color:#203675
+    style D fill:#d5f5eb,stroke:#16816c,color:#104c42
+    style F fill:#d5f5eb,stroke:#16816c,color:#104c42
+```
+
 ## 3. 第一个 Tool
 
 虽然 LLM 能返回 `add_one` 的指示，但是目前代码还是硬编码的 `count += 1`，严格来说不算执行 LLM 的动作。现在将这个操作移到 Loop 外，定义成一个函数，功能是让 count 加 1，当 LLM 提示调用 `add_one` 时调用它。另外再实现一个函数，功能是让 count 加 2，当 LLM 提示调用 `add_two` 时调用它。
@@ -284,6 +298,26 @@ Loop 的每一轮的核心流程：
 - `tool` 消息的 `tool_call_id` 必须和对应 `tool_call` 的 `id` 一致。
 
 一个 assistant message 里可能有多个 `tool_calls`，所以 `run()` 使用 `for` 循环逐个执行，并为每个调用各追加一条 `tool` 消息。真实模型可能调用不存在的工具，或者给出无法解析的参数；harness 不崩溃，而是用同一个 `tool_call_id` 追加一条 `错误：...` 的 `tool` 消息，不修改 `count`，继续处理后续调用或下一轮。
+
+例如，假设计数从 0 开始，模型在同一轮里请求调用两次 `add_two`。两次调用的名称和参数完全相同，靠调用 ID 就能分清哪次返回了 2，哪次返回了 4。
+
+```mermaid
+flowchart LR
+    subgraph calls["一条 assistant 消息中的两次调用"]
+        A["add_two() · id = call_001"]
+        B["add_two() · id = call_002"]
+    end
+    subgraph results["依次追加的两条 tool 消息"]
+        C["tool_call_id = call_001<br/>content = 2"]
+        D["tool_call_id = call_002<br/>content = 4"]
+    end
+    A -->|"计数 0 → 2"| C
+    B -->|"计数 2 → 4"| D
+    classDef first fill:#e8edff,stroke:#526ac2,color:#203675
+    classDef second fill:#d5f5eb,stroke:#16816c,color:#104c42
+    class A,C first
+    class B,D second
+```
 
 ## 7. 多个工具的示例
 
