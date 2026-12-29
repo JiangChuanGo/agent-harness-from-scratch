@@ -27,14 +27,6 @@ Harness 解决以下 3 个问题：
 
 我们先从最简单的加法计算任务开始构建 Agent Loop。它看起来简单，却已经具备 harness 的雏形：在循环中会看到“观察—决策—执行—观察……”的过程，后续只是在这个核心循环上扩展。
 
-理解 harness 核心 Loop 之后，再逐步增加能力：
-
-| 阶段 | 增加的能力 | 要回答的问题 |
-| --- | --- | --- |
-| [第 1 日](01-loop.md) | Agent Loop、Tool、Messages、LLM、Tool Calling | 实现最小可用的 Loop，接入大模型 |
-| [第 2 日](02-context.md) | Context Engineering | 上下文装不下时，如何裁剪又不破坏工具调用？ |
-| [第 3–6 日](03-memory.md) | Memory、Permission、Planning、SubAgent | 如何拥有长期记忆、控制执行权限、跟踪多步任务并委派子任务？ |
-| [第 7–8 日](07-harness.md) | 组装 Harness、交互回放 | 如何把已有能力放进同一个循环，并逐步检查每条消息？ |
-| [第 9–14 日](09-streaming.md) | Streaming、上下文压缩、Checkpoint、Skills、MCP、Evaluation | 如何让 harness 实时响应、控制输入预算、中断恢复、按需加载技能、接入外部工具并用评测验证行为？ |
-
 准备好后，从[第 1 日](01-loop.md)开始。
+
+> 博文中涉及到的代码，会忽略不重要的逻辑、异常处理等。

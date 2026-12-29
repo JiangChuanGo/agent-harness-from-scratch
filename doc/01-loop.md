@@ -300,11 +300,31 @@ Loop 的每一轮的核心流程：
 对照输出可以看到，目标为 5 时模型做了三次加法、四次决策：
 
 ```text
+$ python3 -m src.days.day_01_loop.loop --live
 第 1 轮：count=0 → add_two({})
 第 2 轮：count=2 → add_two({})
 第 3 轮：count=4 → add_one({})
-第 4 轮：count=5 → 最终回复：完成，计数是 5。
+第 4 轮：count=5 → 最终回复：计数已从 0 增加到目标值 5。
+最终结果：5
+
+消息历史：
+system: 你是一个计数器 Agent。使用 add_one 或 add_two 工具把计数从 0 增加到用户给出的目标值。工具会返回新的计数。达到目标后不要继续调用工具，直接用一句话回复最终结果。
+user: 目标：5
+assistant: tool_calls=[add_two({})]
+tool (call_00_FTF2vbDnvS1Q4NZ8yd9K3596): 2
+assistant: tool_calls=[add_two({})]
+tool (call_00_rMeggz3D2VsmrEtgSDs68208): 4
+assistant: tool_calls=[add_one({})]
+tool (call_00_VNMC2RAqE0eYJ8k1anFi8805): 5
+assistant: 计数已从 0 增加到目标值 5。
 ```
+
+这里也可以直观地看出，对话记录的结构：
+- system
+- user
+- assistant
+- tool
+- ··· ···
 
 ## 8. Agent 与 LLM 的交互时序
 
@@ -345,4 +365,6 @@ sequenceDiagram
 - **Tool Calling**：用 schema 描述工具，用 `tool_calls` 和 `tool_call_id` 配对调用与结果；
 - **`add_one` / `add_two`**：模型可以在多个工具之间自主选择。
 
-至此，harness 已经具备调用外部工具的基本能力。下一步：工具调用会让历史迅速膨胀，输入装不下时如何处理？[第 2 日：上下文工程](02-context.md)。
+至此，harness 已经具备调用外部工具的基本能力，恭喜你，已经实现了一个简单的 harness。
+
+下一步：工具调用会让历史迅速膨胀，如何处理？[第 2 日：上下文工程](02-context.md)。
