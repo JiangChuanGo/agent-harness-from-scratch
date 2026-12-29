@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
 
-from ..lessons.lesson_10_subagent.client import call_model
+from ..lessons.lesson_06_subagent.client import call_model
 from .config import apply_config
 from .demo import (
     NOTES_TASK, TASK, compact_model, demo_model, mcp_model, notes_model,

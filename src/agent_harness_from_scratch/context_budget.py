@@ -1,8 +1,8 @@
-"""第 14 课：按完整调用组裁剪输入，并用结构化事实补回被裁掉的关键结果。"""
+"""第 10 课：按完整调用组裁剪输入，并用结构化事实补回被裁掉的关键结果。"""
 import json
 from copy import deepcopy
 
-from ..lessons.lesson_10_subagent.context import _group_messages
+from ..lessons.lesson_06_subagent.context import _group_messages
 
 
 def measure_bytes(payload):

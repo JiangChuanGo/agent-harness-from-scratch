@@ -1,4 +1,4 @@
-"""第 17 课：把受控的 MCP stdio 服务适配为本地工具。"""
+"""第 13 课：把受控的 MCP stdio 服务适配为本地工具。"""
 import json
 import queue
 import subprocess

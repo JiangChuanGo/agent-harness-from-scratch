@@ -1,4 +1,4 @@
-"""第 12 课：把事件嵌入独立 HTML。"""
+"""第 8 课：把事件嵌入独立 HTML。"""
 import json
 from pathlib import Path
 

@@ -1,4 +1,4 @@
-"""第 15 课：Session 检查点的原子保存、校验与下一步计算。"""
+"""第 11 课：Session 检查点的原子保存、校验与下一步计算。"""
 import json
 import os
 from pathlib import Path

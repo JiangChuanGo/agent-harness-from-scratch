@@ -3,9 +3,8 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from ..lessons.lesson_05_tool_calling import tools as five
-from ..lessons.lesson_06_context import tools as six
-from ..lessons.lesson_09_planning import tools as nine
+from ..lessons.lesson_01_loop import tools as lesson_one
+from ..lessons.lesson_02_context import tools as lesson_two
 from .demo import TASK, action, demo_model
 from .loop import run
 from .replay import export
@@ -18,11 +17,13 @@ def scripted(*calls):
 
 
 class HarnessTest(unittest.TestCase):
-    def test_integer_schema(self):
-        for module in (five, six, nine):
-            for amount in (True, 1.5, "1"):
-                with self.assertRaises(ValueError):
-                    module.add_one(0, amount)
+    def test_counter_tools(self):
+        for module in (lesson_one, lesson_two):
+            self.assertEqual(module.add_one(0), 1)
+            self.assertEqual(module.add_two(0), 2)
+            self.assertEqual(set(module.TOOLS), {"add_one", "add_two"})
+            names = [schema["function"]["name"] for schema in module.TOOL_SCHEMAS]
+            self.assertEqual(names, ["add_one", "add_two"])
 
     def test_context_and_isolation(self):
         events = []

@@ -35,7 +35,7 @@ Harness 解决以下 3 个问题：
 - **具备基础编程经验**：能在终端运行 `python3` 命令，读懂报错信息并定位到对应文件和行号。否则，你可以寻求 WorkBuddy 等工具的帮助。
 - **如果用过任何一种 harness 更好**：例如 Claude Code、Codex、WorkBuddy 等。已有的使用经验会更容易与课程中的循环、工具、权限、记忆等概念对应起来；没有用过也完全不影响学习。
 
-不需要机器学习、前端或第三方库经验。课程中可以选择配置 API Key 接入真实大模型；不配置也能完成全部离线实验和练习。
+不需要机器学习、前端或第三方库经验。课程中可以选择配置 API Key 接入真实大模型；不配置也能完成全部离线实验。
 
 ## 3. 课程框架
 
@@ -45,14 +45,13 @@ Harness 解决以下 3 个问题：
 
 | 阶段 | 增加的能力 | 要回答的问题 |
 | --- | --- | --- |
-| [第 1–3 课](01-loop.md) | Agent Loop、Tool、Messages | 如何让 Agent 持续运行、执行动作并记住之前发生了什么？ |
-| [第 4–5 课](04-llm.md) | LLM、Tool Calling | 如何接入真实模型，并让模型自主选择工具？ |
-| [第 6 课](06-context.md) | Context Engineering | 上下文装不下时，如何裁剪又不破坏工具调用？ |
-| [第 7–10 课](07-memory.md) | Memory、Permission、Planning、SubAgent | 如何拥有长期记忆、控制执行权限、跟踪多步任务并委派子任务？ |
-| [第 11–12 课](11-harness.md) | 组装 Harness、交互回放 | 如何把已有能力放进同一个循环，并逐步检查每条消息？ |
-| [第 13–18 课](13-streaming.md) | Streaming、上下文压缩、Checkpoint、Skills、MCP、Evaluation | 如何让 harness 实时响应、控制输入预算、中断恢复、按需加载技能、接入外部工具并用评测验证行为？ |
+| [第 1 课](01-loop.md) | Agent Loop、Tool、Messages、LLM、Tool Calling | 如何从硬编码循环出发，接入真实模型并让模型自主选择工具？ |
+| [第 2 课](02-context.md) | Context Engineering | 上下文装不下时，如何裁剪又不破坏工具调用？ |
+| [第 3–6 课](03-memory.md) | Memory、Permission、Planning、SubAgent | 如何拥有长期记忆、控制执行权限、跟踪多步任务并委派子任务？ |
+| [第 7–8 课](07-harness.md) | 组装 Harness、交互回放 | 如何把已有能力放进同一个循环，并逐步检查每条消息？ |
+| [第 9–14 课](09-streaming.md) | Streaming、上下文压缩、Checkpoint、Skills、MCP、Evaluation | 如何让 harness 实时响应、控制输入预算、中断恢复、按需加载技能、接入外部工具并用评测验证行为？ |
 
-每课都按相似的方式展开：先运行演示体验新功能，再阅读核心代码，最后完成一个小练习。
+每课都按相似的方式展开：先运行演示体验新功能，再阅读核心代码和关键实现。
 
 准备好后，从[第 1 课](01-loop.md)开始，在项目根目录运行：
 
@@ -60,4 +59,4 @@ Harness 解决以下 3 个问题：
 python3 -m src.lessons.lesson_01_loop.loop
 ```
 
-也可以先阅读[完整课程导航](../README.md)，了解每课的演示代码、练习与参考答案。
+也可以先阅读[完整课程导航](../README.md)，了解每课的演示代码与讲解。

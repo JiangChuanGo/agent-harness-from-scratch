@@ -1,4 +1,4 @@
-"""第 18 课：离线任务集与行为回归评测。"""
+"""第 14 课：离线任务集与行为回归评测。"""
 import argparse
 import json
 from pathlib import Path

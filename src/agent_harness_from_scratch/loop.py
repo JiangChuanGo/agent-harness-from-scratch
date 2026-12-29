@@ -1,17 +1,17 @@
-"""第 11 课：共用一个循环，按任务隔离状态。"""
+"""第 7 课：共用一个循环，按任务隔离状态。"""
 from copy import deepcopy
 from itertools import count
 
-from ..lessons.lesson_07_memory.loop import execute_tool as remember
-from ..lessons.lesson_07_memory.memory import MemoryStore
-from ..lessons.lesson_07_memory.tools import TOOL_SCHEMAS as MEMORY
-from ..lessons.lesson_08_permission.loop import execute_tool as file_tool
-from ..lessons.lesson_08_permission.permissions import PermissionDenied, PermissionManager
-from ..lessons.lesson_08_permission.tools import TOOL_SCHEMAS as FILES
-from ..lessons.lesson_09_planning.plan import Plan
-from ..lessons.lesson_09_planning.tools import TOOL_SCHEMAS as PLANNING
-from ..lessons.lesson_10_subagent.context import _group_messages, build_context
-from ..lessons.lesson_10_subagent.tools import (
+from ..lessons.lesson_03_memory.loop import execute_tool as remember
+from ..lessons.lesson_03_memory.memory import MemoryStore
+from ..lessons.lesson_03_memory.tools import TOOL_SCHEMAS as MEMORY
+from ..lessons.lesson_04_permission.loop import execute_tool as file_tool
+from ..lessons.lesson_04_permission.permissions import PermissionDenied, PermissionManager
+from ..lessons.lesson_04_permission.tools import TOOL_SCHEMAS as FILES
+from ..lessons.lesson_05_planning.plan import Plan
+from ..lessons.lesson_05_planning.tools import TOOL_SCHEMAS as PLANNING
+from ..lessons.lesson_06_subagent.context import _group_messages, build_context
+from ..lessons.lesson_06_subagent.tools import (
     CHILD_TOOL_SCHEMAS, PARENT_TOOL_SCHEMAS, add, parse_arguments,
 )
 from .checkpoint import (

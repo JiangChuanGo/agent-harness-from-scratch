@@ -53,7 +53,7 @@ def notes_model(messages, tools):
 
 
 def compact_model(messages, tools):
-    """第 14 课实验模型：sum 结果被裁掉时读取参考数据中的结构化事实。"""
+    """第 10 课实验模型：sum 结果被裁掉时读取参考数据中的结构化事实。"""
     try:
         return demo_model(messages, tools)
     except RuntimeError as exc:
@@ -69,7 +69,7 @@ def compact_model(messages, tools):
 
 
 def mcp_model(messages, tools):
-    """第 17 课离线模型：主任务最后一步改用外部 math__add，子任务仍用内置 add。"""
+    """第 13 课离线模型：主任务最后一步改用外部 math__add，子任务仍用内置 add。"""
     last = messages[-1]
     key = last.get("tool_call_id")
     if len(tools) == 1:
@@ -95,7 +95,7 @@ def mcp_model(messages, tools):
 
 
 def skills_model(messages, tools):
-    """第 16 课离线模型：先按目录读取 verify 指南，再交换加数复核。"""
+    """第 12 课离线模型：先按目录读取 verify 指南，再交换加数复核。"""
     last = messages[-1]
     if last.get("role") == "user":
         return {"role": "assistant", "tool_calls": [{
