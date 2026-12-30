@@ -67,11 +67,10 @@ messages.append(assistant)
 
 ```mermaid
 flowchart LR
-    H["完整历史 messages"] -->|按消息组选择| C["本轮上下文 context"]
-    C -->|随工具定义发送| M["模型"]
-    M -->|追加 assistant 消息| H
-    M -->|请求工具调用时| T["Harness 执行工具"]
-    T -->|追加 tool 结果| H
+    A["harness"] -->|追加消息和工具结果| H["history"]
+    H -->|压缩 context| C["context"]
+    C -->|随工具定义发送| M["LLM"]
+    M -->|返回工具调用或最终回复| A
 ```
 
 ## 验证 context 压缩
