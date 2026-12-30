@@ -1,87 +1,60 @@
-# 第 2 天：上下文工程
+# 第 2 天：Context 压缩
 
-第 1 日把完整消息历史每轮都发给模型。短对话没问题，但工具调用会让历史迅速膨胀：每次调用至少多出一条 `assistant(tool_calls)` 和一条 `tool` 结果。如果每一轮都原样发送，token 成本、延迟和无关信息都会持续增加。
+Harness 管理的历史记录，实际上是任务的状态，根据对话记录 LLM 可以知道任务的来龙去脉。随着任务的执行，历史记录可能膨胀到超过 harness context，此时由 harness 压缩历史记录。对于那些永久有效的信息，harness 会将其保存下来，确保 harness 重启以后不会失忆，比如现有产品大多会记住用户的基本信息、兴趣偏好等，过几天它依然记得。
 
-这一日引入**上下文工程**：
+从 0 数到 5，模型依次请求调用 `add_two`、`add_two`、`add_one`，工具返回的当前计数依次是 2、4、5。最后 LLM 根据目标值和最新计数，判定任务完成，结束。
 
-- harness 仍然在内存里保留完整消息历史；
-- 每轮调用模型前，用 `build_context()` 从完整历史中挑选预算内的上下文；
-- `system` 和最初的 `user` 目标始终保留；
-- 只保留最近若干**完整消息组**，并且绝不拆开 `assistant(tool_calls)` 和对应的 `tool` 消息。
+前一版 harness 每轮都将完整历史记录发给 LLM，总有一天历史记录对于 LLM 会太长（通常以 token 计算），这里简化一下，设定 LLM 最多能接受 6 条记录。
 
-本日完整示例在 [`src/days/day_02_context/`](../src/days/day_02_context/)。
+## 简单的压缩策略
 
-## 1. 配置模型
+到最后一轮，历史记录一共 8 条消息，超过了我们设定的 context 预算 6。
 
-沿用第 1 日在项目根目录 `config.json` 中配置的模型。在项目根目录运行：
+![预算为 6 时，略过第一次加二的调用与结果，发送其余六条消息](images/context-six.svg)
 
-```bash
-python3 -m src.days.day_02_context.loop
+根据协议，前两条记录必须是 `system` 和 `user`，实际可用的预算只剩 4 条额度。当前最 “新鲜” 的状态更有价值，越早的消息反而不那么重要，很自然的，我们从最后一条消息倒序找 4 条记录，作为 LLM 的 context。如图所示，当 LLM 看到压缩后的 context，依然可以得出 “任务完成” 的结论。
+
+## 工具调用及其结果分组
+
+如果把把预算降到 5 条会怎样？先看一种有问题的做法：保留开头 `system` 和 `user`，但无脑从末尾取三条。
+
+![按单条截取的反例：返回 4 的工具消息被保留，对应的调用却被略过](images/context-five.svg)
+
+LLM 查看 context，会发现一个工具结果为 4，但工具结果的 `tool_call_id` 在记录里找不到对应的调用。实际场景中，复杂任务的 `assistant` 消息通常会发起多次调用，对应多条工具结果，这种 “截断” 会更常见。看来在压缩历史记录时，除了考虑预算额度，还有其他约束。
+
+在压缩历史记录时，必须保证一条 `assistant` 与其对应的多条 `tool` 成组（group）保留，不能出现切割，否则会出现游离的 `tool_call_id`。
+
+如下的例子，LLM 在一次回复中，要求调用 2 次工具，他们即不可分割的一组：
+
+```
+assistant: add_one, add_one
+tool: 4, 5
 ```
 
-输出类似（`call_...` ID 和最终回复由模型生成）：
-
-```text
-第 1 轮：上下文 2/2 条，count=0 → add_two({})
-第 2 轮：上下文 4/4 条，count=2 → add_two({})
-第 3 轮：上下文 6/6 条，count=4 → add_one({})
-第 4 轮：上下文 6/8 条，count=5 → 最终回复：完成，计数是 5。
-最终结果：5
-
-完整消息历史：
-system: 你是一个计数器 Agent。...
-user: 目标：5
-assistant: tool_calls=[add_two({})]
-tool (call_001): 2
-assistant: tool_calls=[add_two({})]
-tool (call_002): 4
-...
-```
-
-注意 `上下文 6/8 条` 的含义：完整历史已经有 8 条消息，但这一轮只把其中 6 条发给模型。完整历史没有被丢弃，只是**发送给模型的窗口**受到了预算限制。
-
-## 2. `context.py`：把消息切成不可拆分的组
-
-`build_context(messages, max_messages=6)` 的规则：
-
-1. 校验 `messages` 至少有两条，且前两条角色必须是 `system`、`user`。
-2. 校验 `max_messages >= 2`。
-3. 固定保留前两条 `system` 和 `user`。
-4. 把剩余消息分组：
-   - 一条带 `tool_calls` 的 `assistant` 消息，和紧随其后的所有 `tool` 消息，合成一个组；
-   - 其他消息各自成组。
-5. 从最新的组开始向前选，只要不超过剩余预算就整组加入；一旦最新的一组都放不下，就停止。
-6. 按原顺序返回“头部两条 + 选中的组”，不修改传入的 `messages` 列表。
-
-核心分组逻辑：
+`build_context()` 会确保头部的 `system` 和 `user` 2 条始终保留，剩余的工具调用及其结果，按 group 倒序尽可能在预算内保留。
 
 ```python
-def _group_messages(messages: list[dict]) -> list[list[dict]]:
-    """把 assistant(tool_calls) 和紧随其后的 tool 消息合成一个不可拆分的组。"""
-    groups: list[list[dict]] = []
-    index = 0
-    while index < len(messages):
-        message = messages[index]
-        if message["role"] == "assistant" and message.get("tool_calls"):
-            group = [message]
-            index += 1
-            while index < len(messages) and messages[index]["role"] == "tool":
-                group.append(messages[index])
-                index += 1
-            groups.append(group)
-        else:
-            groups.append([message])
-            index += 1
-    return groups
+# head = [`system`, `user`] 两条记录
+selected = []
+
+# 倒序保留
+for group in reversed(groups):
+    if len(group) > remaining:
+        break
+    selected.append(group)
+    remaining -= len(group)
+
+selected.reverse()
+
+# 结果 [`system`, `user`, `assistant`, `tool`, ...]
+return [*head, *(message for group in selected for message in group)]
 ```
 
-预算为 6 时，`system` 和 `user` 占 2 条，剩下 4 条。一个普通的“一次调用 + 一次结果”组占 2 条，所以最多保留最近两组；如果某条 `assistant` 一次发起了多个 `tool_calls`，它和全部对应 `tool` 结果会一起占 3 条或更多，但仍然要么整组保留，要么整组丢弃。
+当总预算为 5 时，工具调用的预算只剩 3，只能采用最后 2 条记录，其他工具调用记录都被忽略。实际只会发送 4 条：系统规则、用户目标、调用 `add_one` 和返回值 5。
 
-如果剩余预算连最新的一组都放不下，就直接停止，不会跳过最新组去保留更早的消息。
+## 在 Loop 构建 context
 
-## 3. `loop.py`：完整历史与发送上下文分离
-
-每一轮只改两处：
+在 [loop.py](../src/days/day_02_context/loop.py) 中，改动发生在每轮请求之前：
 
 ```python
 history_size = len(messages)
@@ -90,53 +63,44 @@ assistant = call_model(context, tools=TOOL_SCHEMAS)
 messages.append(assistant)
 ```
 
-- `messages` 始终保存完整历史；
-- `call_model()` 收到的是裁剪后的 `context`；
-- 模型返回的 assistant 消息和工具结果仍然追加到完整历史 `messages`。
-
-因此日志里的 `上下文 x/y 条` 会呈现“分子封顶、分母继续增长”的效果：`2/2 → 4/4 → 6/6 → 6/8 → 6/10 → 6/12`。
-
-## 4. 为什么不能拆开 `tool_calls` 和 `tool` 消息
-
-第 1 日已经看到原生 Tool Calling 的协议约束：
-
-- `tool` 消息必须带 `tool_call_id`；
-- 它前面必须有一条带对应 `tool_calls` 的 `assistant` 消息，且 `id` 一致。
-
-如果按单条消息随意截断，可能出现两种非法上下文：
-
-- 保留了 `tool` 结果，却把前面的 `assistant(tool_calls)` 裁掉了；
-- 保留了 `assistant(tool_calls)`，却把它后面的部分或全部 `tool` 结果裁掉了。
-
-真实 Chat Completions API 会直接拒绝这类消息序列。因此上下文裁剪的最小单位不是“一条消息”，而是“一个完整的工具调用组”。
-
-## 5. Agent 与 LLM 的交互时序
-
-把本日放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
+现在开始，将 harness 的历史和发送给 LLM 的 context 明确区别，当历史超出预算范围后，harness 会从中筛选出部分历史作为 LLM 的 context 发送。注意，harness 的原始历史记录总是不断累加的， `len(history) >= len(context)`。
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    participant U as 用户
-    participant A as Agent / Harness
-    participant L as LLM
-    participant T as 工具
-
-    U->>A: 提交目标 target
-    A->>A: 初始化 messages（system + user）
-    loop 每一轮，直到 done 或达到 max_steps
-        A->>L: 发送消息历史 messages
-        L-->>A: 返回下一步动作（工具调用或 done）
-        A->>A: 解析动作并追加 assistant 消息
-        alt 动作是 done
-            A-->>U: 返回最终结果和消息历史
-        else 动作是调用工具
-            A->>T: 按名字和参数执行工具
-            T-->>A: 返回工具结果
-            A->>A: 追加工具观察消息
-        end
-    end
-    Note over A,L: 第 1 日：循环、消息与原生 Tool Calling<br/>第 2 日：按预算裁剪上下文<br/>第 3 日：长期记忆与记忆注入<br/>第 4 日：执行权限控制<br/>第 5 日：计划与任务跟踪<br/>第 6 日：子 Agent 任务委派<br/>第 7-8 日：组合 Harness 与交互回放<br/>第 9-14 日：流式、压缩、恢复、技能、MCP 与评测
+flowchart LR
+    H["完整历史 messages"] -->|按消息组选择| C["本轮上下文 context"]
+    C -->|随工具定义发送| M["模型"]
+    M -->|追加 assistant 消息| H
+    M -->|请求工具调用时| T["Harness 执行工具"]
+    T -->|追加 tool 结果| H
 ```
 
-> 本日对应图中的第 2 日版本：`A->>L` 之前多了一步 `build_context(messages, max_context_messages)`，只发送预算内的上下文；`A->>A` 追加 assistant 消息和工具结果时仍然写入完整历史。
+## 验证 context 压缩
+
+示例的入口默认调用真实模型。请参考 Day 1 配置 LLM API key，在项目根目录运行：
+
+```bash
+python3 -m src.days.day_02_context.loop
+```
+
+一次可能的输出如下：
+
+```text
+第 1 轮：上下文 2/2 条，count=0 → add_two({})
+第 2 轮：上下文 4/4 条，count=2 → add_two({})
+第 3 轮：上下文 6/6 条，count=4 → add_one({})
+第 4 轮：上下文 6/8 条，count=5 → 最终回复：计数已从 0 增加到 5，目标达成。
+最终结果：5
+
+完整消息历史：
+system: 你是一个计数器 Agent。使用 add_one 或 add_two 工具把计数从 0 增加到用户给出的目标值。工具会返回新的计数。达到目标后不要继续调用工具，直接用一句话回复最终结果。
+user: 目标：5
+assistant: tool_calls=[add_two({})]
+tool (call_00_ACh0zIBbQGmcQLH2Tnpb1705): 2
+assistant: tool_calls=[add_two({})]
+tool (call_00_PhD9HF2v1LavmdfXjfZC0499): 4
+assistant: tool_calls=[add_one({})]
+tool (call_00_szA7gqvCNi7P1yaB55KW1246): 5
+assistant: 计数已从 0 增加到 5，目标达成。
+```
+
+模型采用三步加法，会发现 context 的消息数量最多到 6 就不会再随着历史记录增长。

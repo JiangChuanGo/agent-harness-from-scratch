@@ -26,7 +26,7 @@ class FileTrackingTest(unittest.TestCase):
         self.assertEqual(start["memory.json"]["content"], "{}")
         self.assertFalse(start["memory.json"]["changed"])
         self.assertTrue(end["memory.json"]["changed"])
-        self.assertIn("回答风格", end["memory.json"]["content"])
+        self.assertIn("answer_style", end["memory.json"]["content"])
         self.assertFalse(end["notes.txt"]["changed"])
         self.assertIn("周五前确认场地。", end["notes.txt"]["content"])
 
@@ -114,7 +114,7 @@ class LiveSessionTest(unittest.TestCase):
                     "type": "function",
                     "function": {
                         "name": "remember",
-                        "arguments": '{"key": "偏好", "value": "简洁"}',
+                        "arguments": '{"key": "answer_style", "value": "简洁"}',
                     },
                 }]},
                 {"role": "assistant", "content": "记住了"},
@@ -137,7 +137,7 @@ class LiveSessionTest(unittest.TestCase):
                 [m["role"] for m in history],
                 ["system", "user", "assistant", "tool", "assistant"],
             )
-            self.assertIn("偏好", session.memory_path.read_text(encoding="utf-8"))
+            self.assertIn("answer_style", session.memory_path.read_text(encoding="utf-8"))
 
             answer2, history2 = run_live_session(
                 session, "第二轮", model, budget=10
@@ -148,13 +148,13 @@ class LiveSessionTest(unittest.TestCase):
             self.assertEqual(history2[-1], {"role": "assistant", "content": "第二轮回答"})
             self.assertEqual(seen[2][-1]["role"], "user")
             self.assertEqual(seen[2][-1]["content"].splitlines()[0], "第二轮")
-            self.assertIn("偏好：简洁", seen[2][-1]["content"])
+            self.assertIn("answer_style：简洁", seen[2][-1]["content"])
 
             session.clear()
             self.assertIsNone(session.history)
             files = {file["name"]: file for file in session.files()}
             self.assertTrue(files["memory.json"]["changed"])
-            self.assertIn("偏好", files["memory.json"]["content"])
+            self.assertIn("answer_style", files["memory.json"]["content"])
 
             answer3, history3 = run_live_session(
                 session, "新话题", model, budget=10
@@ -165,7 +165,7 @@ class LiveSessionTest(unittest.TestCase):
                 ["system", "user", "assistant"],
             )
             self.assertNotIn("第二轮", json.dumps(history3, ensure_ascii=False))
-            self.assertIn("偏好", seen[-1][1]["content"])
+            self.assertIn("answer_style", seen[-1][1]["content"])
         finally:
             session.close()
 
@@ -194,7 +194,7 @@ class LiveSessionEndpointTest(unittest.TestCase):
                 "type": "function",
                 "function": {
                     "name": "remember",
-                    "arguments": '{"key": "偏好", "value": "简洁"}',
+                    "arguments": '{"key": "answer_style", "value": "简洁"}',
                 },
             }]},
             {"role": "assistant", "content": "记住了"},
@@ -244,7 +244,7 @@ class LiveSessionEndpointTest(unittest.TestCase):
                 )
                 files = {file["name"]: file for file in cleared["files"]}
                 self.assertTrue(files["memory.json"]["changed"])
-                self.assertIn("偏好", files["memory.json"]["content"])
+                self.assertIn("answer_style", files["memory.json"]["content"])
 
                 events3 = [
                     json.loads(line) for line in
@@ -258,7 +258,7 @@ class LiveSessionEndpointTest(unittest.TestCase):
                     ["system", "user", "assistant"],
                 )
                 self.assertNotIn("第二轮", json.dumps(history3, ensure_ascii=False))
-                self.assertIn("偏好", seen[-1][1]["content"])
+                self.assertIn("answer_style", seen[-1][1]["content"])
             finally:
                 server.shutdown()
                 server.server_close()

@@ -22,3 +22,6 @@ venv/
 # Local checkpoints contain plaintext task state
 /state*.json
 /checkpoint*.json
+
+/memory.json
+/memory.json.tmp

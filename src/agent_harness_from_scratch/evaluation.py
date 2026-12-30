@@ -463,7 +463,7 @@ def _case_notes(events):
             checks[f"file_evidence_{number}"] = bool(results) and any(
                 results[0] in e["context"] for e in requests)
             checks[f"preference_{number}"] = any(
-                "回答风格：简洁" in m.get("content", "")
+                "answer_style：简洁" in m.get("content", "")
                 for e in requests for m in e["context"] if m["role"] == "user")
     return {"checks": checks, "answer": answers}
 

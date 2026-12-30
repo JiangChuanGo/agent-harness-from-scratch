@@ -19,7 +19,7 @@ def demo_model(messages, tools):
             return {"role": "assistant", "content": last["content"]}
         calls = [action("sub", "add", a=2, b=3)]
     elif key is None:
-        calls = [action("pref", "remember", key="回答风格", value="简洁"),
+        calls = [action("pref", "remember", key="answer_style", value="简洁"),
                  action("plan", "set_plan", steps=["委派计算", "加上 9"])]
     elif key == "plan":
         calls = [action("part", "delegate", task="计算 2 + 3")]
@@ -43,7 +43,7 @@ def notes_model(messages, tools):
     """固定的读文件实验；最终答案来自工具实际返回的文本。"""
     last = messages[-1]
     if last["role"] == "user":
-        calls = [action("pref", "remember", key="回答风格", value="简洁")]
+        calls = [action("pref", "remember", key="answer_style", value="简洁")]
     elif last.get("tool_call_id") == "pref":
         calls = [action("notes", "read_file", path="notes.txt")]
     else:
@@ -77,7 +77,7 @@ def mcp_model(messages, tools):
             return {"role": "assistant", "content": last["content"]}
         calls = [action("sub", "add", a=2, b=3)]
     elif key is None:
-        calls = [action("pref", "remember", key="回答风格", value="简洁"),
+        calls = [action("pref", "remember", key="answer_style", value="简洁"),
                  action("plan", "set_plan", steps=["委派计算", "加上 9"])]
     elif key == "plan":
         calls = [action("part", "delegate", task="计算 2 + 3")]

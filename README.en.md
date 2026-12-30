@@ -54,8 +54,8 @@ sequenceDiagram
 | --- | --- | --- |
 | Introduction | [Building an Agent Harness from Scratch](doc/00-intro.md) | — |
 | Day 1 | [From a hardcoded loop to native Tool Calling](doc/01-loop.md) | `src/days/day_01_loop/` |
-| Day 2 | [Context Engineering](doc/02-context.md) | `src/days/day_02_context/` |
-| Day 3 | [Long-term Memory for the Agent](doc/03-memory.md) | `src/days/day_03_memory/` |
+| Day 2 | [Context Compression](doc/02-context.md) | `src/days/day_02_context/` |
+| Day 3 | [Long-term Memory](doc/03-memory.md) | `src/days/day_03_memory/` |
 | Day 4 | [Controlling Agent Permissions](doc/04-permission.md) | `src/days/day_04_permission/` |
 | Day 5 | [Multi-step Tasks with Planning](doc/05-planning.md) | `src/days/day_05_planning/` |
 | Day 6 | [Task Delegation and Collaboration with SubAgents](doc/06-subagent.md) | `src/days/day_06_subagent/` |

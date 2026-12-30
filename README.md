@@ -54,8 +54,8 @@ sequenceDiagram
 | --- | --- | --- |
 | 导论 | [从零构建 Agent Harness](doc/00-intro.md) | — |
 | 第 1 天 | [从硬编码循环到原生 Tool Calling](doc/01-loop.md) | `src/days/day_01_loop/` |
-| 第 2 天 | [上下文工程](doc/02-context.md) | `src/days/day_02_context/` |
-| 第 3 天 | [用 Memory 让 Agent 拥有长期记忆](doc/03-memory.md) | `src/days/day_03_memory/` |
+| 第 2 天 | [Context 压缩](doc/02-context.md) | `src/days/day_02_context/` |
+| 第 3 天 | [Memory 长期记忆](doc/03-memory.md) | `src/days/day_03_memory/` |
 | 第 4 天 | [用 Permission 控制 Agent 的执行权限](doc/04-permission.md) | `src/days/day_04_permission/` |
 | 第 5 天 | [用 Planning 完成复杂的多步骤任务](doc/05-planning.md) | `src/days/day_05_planning/` |
 | 第 6 天 | [用 SubAgent 实现任务委派与协作](doc/06-subagent.md) | `src/days/day_06_subagent/` |

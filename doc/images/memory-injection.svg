@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="434" viewBox="0 0 980 434" role="img">
+  <title>第二次对话的记忆注入</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#66788a"/></marker>
+  </defs>
+  <rect width="980" height="434" rx="14" fill="white"/>
+  <g font-family="system-ui, sans-serif" font-size="16">
+    <text x="490" y="119" font-family="monospace" font-size="15" text-anchor="middle" fill="#374b60">inject_memory()</text>
+    <path d="M420 134H558" stroke="#66788a" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M420 276C490 276 490 382 558 382" fill="none" stroke="#66788a" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(16 0)">
+      <text x="0" y="34" font-size="20" font-weight="650" fill="#253747">原始 context · 2 条</text>
+      <rect y="54" width="396" height="176" rx="10" fill="#d6f5ea" stroke="#21977d"/>
+      <g fill="#095e50">
+        <text x="16" y="84" font-weight="700">#1  system：</text>
+        <text x="16" y="116">你是一个有长期记忆的助手。</text>
+        <text x="16" y="145">请直接回答用户的问题。</text>
+        <text x="16" y="174">用户提供姓名或回答风格时，分别用</text>
+        <text x="16" y="203">user_name 或 answer_style 调用 remember 保存。</text>
+      </g>
+      <rect y="246" width="396" height="60" rx="10" fill="#e3f0ff" stroke="#6398dc"/>
+      <text x="16" y="282" fill="#184982"><tspan font-weight="700">#2  user：</tspan>我的名字和回答偏好是什么？</text>
+    </g>
+    <g transform="translate(568 0)">
+      <text x="0" y="34" font-size="20" font-weight="650" fill="#253747">注入记忆后的 context · 2 条</text>
+      <rect y="54" width="396" height="282" rx="10" fill="#d6f5ea" stroke="#21977d"/>
+      <g fill="#095e50">
+        <text x="16" y="84" font-weight="700">#1  system：</text>
+        <text x="16" y="116">你是一个有长期记忆的助手。</text>
+        <text x="16" y="145">请直接回答用户的问题。</text>
+        <text x="16" y="174">用户提供姓名或回答风格时，分别用</text>
+        <text x="16" y="203">user_name 或 answer_style 调用 remember 保存。</text>
+        <rect x="12" y="220" width="372" height="104" rx="7" fill="#f6fffb" stroke="#8fcfb8"/>
+        <text x="26" y="247" font-weight="650">长期记忆：</text>
+        <text x="26" y="276" font-weight="400">- user_name：小明</text>
+        <text x="26" y="305" font-weight="400">- answer_style：尽量简短</text>
+      </g>
+      <rect y="352" width="396" height="60" rx="10" fill="#e3f0ff" stroke="#6398dc"/>
+      <text x="16" y="388" fill="#184982"><tspan font-weight="700">#2  user：</tspan>我的名字和回答偏好是什么？</text>
+    </g>
+  </g>
+</svg>

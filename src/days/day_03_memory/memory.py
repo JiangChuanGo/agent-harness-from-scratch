@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+MEMORY_KEYS = ("user_name", "answer_style")
+
 
 class MemoryStore:
     """键值形式的长期记忆；path 为 None 时只保存在内存中。"""
@@ -29,6 +31,8 @@ class MemoryStore:
         ):
             raise ValueError("记忆文件必须是键和值都为字符串的 JSON 对象")
 
+        if any(key not in MEMORY_KEYS for key in data):
+            raise ValueError(f"记忆文件只支持以下键：{', '.join(MEMORY_KEYS)}")
         self.entries = data
 
     def save(self) -> None:
@@ -45,10 +49,11 @@ class MemoryStore:
 
     def remember(self, key: str, value: str) -> None:
         """保存或更新一条记忆，并立即持久化。"""
-        key = key.strip()
+        if key not in MEMORY_KEYS:
+            raise ValueError(f"记忆键必须是以下之一：{', '.join(MEMORY_KEYS)}")
         value = value.strip()
-        if not key or not value:
-            raise ValueError("key 和 value 都不能为空")
+        if not value:
+            raise ValueError("value 不能为空")
         self.entries[key] = value
         self.save()
 

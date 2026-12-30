@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="480" viewBox="0 0 940 480" role="img" aria-labelledby="title desc">
+  <title id="title">反例 · 按单条消息截取</title>
+  <desc id="desc">左侧为全部八条历史记录。右侧保留的原始编号为 1, 2, 6, 7, 8。</desc>
+  <defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#66788a"/></marker></defs>
+  <rect width="940" height="480" rx="14" fill="#fff"/>
+  <g font-family="system-ui, sans-serif" fill="#253747">
+    <text x="20" y="34" font-size="22" font-weight="700">反例 · 按单条消息截取</text>
+    <text x="20" y="75" font-size="18" font-weight="600">历史记录 · 8 条</text>
+    <text x="526" y="75" font-size="18" font-weight="600">压缩后的 context · 5 条</text>
+    <path d="M415 113 C465 113, 472 113, 521 113" stroke="#66788a" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+    <path d="M415 159 C465 159, 472 159, 521 159" stroke="#66788a" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+    <path d="M415 343 C465 343, 472 205, 521 205" stroke="#66788a" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+    <path d="M415 389 C465 389, 472 251, 521 251" stroke="#66788a" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+    <path d="M415 435 C465 435, 472 297, 521 297" stroke="#66788a" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+    <g>
+      <rect x="20" y="94" width="394" height="38" rx="8" fill="#d6f5ea" stroke="#21977d"/>
+      <text x="33" y="119" font-size="16" fill="#095e50"><tspan font-weight="650">#1</tspan><tspan x="69" font-weight="650">system：</tspan>用工具计数，达到目标就回复</text>
+    </g>
+    <g>
+      <rect x="20" y="140" width="394" height="38" rx="8" fill="#e3f0ff" stroke="#6398dc"/>
+      <text x="33" y="165" font-size="16" fill="#184982"><tspan font-weight="650">#2</tspan><tspan x="69" font-weight="650">user：</tspan>目标：5</text>
+    </g>
+    <g opacity=".53">
+      <rect x="20" y="186" width="394" height="38" rx="8" fill="#efe9ff" stroke="#9980dc" stroke-dasharray="6 4"/>
+      <text x="33" y="211" font-size="16" fill="#56379a"><tspan font-weight="650">#3</tspan><tspan x="69" font-weight="650">assistant：</tspan>调用 add_two({})</text>
+    </g>
+    <g opacity=".53">
+      <rect x="20" y="232" width="394" height="38" rx="8" fill="#fff1d9" stroke="#d99a40" stroke-dasharray="6 4"/>
+      <text x="33" y="257" font-size="16" fill="#84460b"><tspan font-weight="650">#4</tspan><tspan x="69" font-weight="650">tool：</tspan>2</text>
+    </g>
+    <g opacity=".53">
+      <rect x="20" y="278" width="394" height="38" rx="8" fill="#efe9ff" stroke="#9980dc" stroke-dasharray="6 4"/>
+      <text x="33" y="303" font-size="16" fill="#56379a"><tspan font-weight="650">#5</tspan><tspan x="69" font-weight="650">assistant：</tspan>调用 add_two({})</text>
+    </g>
+    <g>
+      <rect x="20" y="324" width="394" height="38" rx="8" fill="#fff1d9" stroke="#d99a40"/>
+      <text x="33" y="349" font-size="16" fill="#84460b"><tspan font-weight="650">#6</tspan><tspan x="69" font-weight="650">tool：</tspan>4</text>
+    </g>
+    <g>
+      <rect x="20" y="370" width="394" height="38" rx="8" fill="#efe9ff" stroke="#9980dc"/>
+      <text x="33" y="395" font-size="16" fill="#56379a"><tspan font-weight="650">#7</tspan><tspan x="69" font-weight="650">assistant：</tspan>调用 add_one({})</text>
+    </g>
+    <g>
+      <rect x="20" y="416" width="394" height="38" rx="8" fill="#fff1d9" stroke="#d99a40"/>
+      <text x="33" y="441" font-size="16" fill="#84460b"><tspan font-weight="650">#8</tspan><tspan x="69" font-weight="650">tool：</tspan>5</text>
+    </g>
+    <g>
+      <rect x="526" y="94" width="394" height="38" rx="8" fill="#d6f5ea" stroke="#21977d"/>
+      <text x="539" y="119" font-size="16" fill="#095e50"><tspan font-weight="650">#1</tspan><tspan x="575" font-weight="650">system：</tspan>用工具计数，达到目标就回复</text>
+    </g>
+    <g>
+      <rect x="526" y="140" width="394" height="38" rx="8" fill="#e3f0ff" stroke="#6398dc"/>
+      <text x="539" y="165" font-size="16" fill="#184982"><tspan font-weight="650">#2</tspan><tspan x="575" font-weight="650">user：</tspan>目标：5</text>
+    </g>
+    <g>
+      <rect x="526" y="186" width="394" height="38" rx="8" fill="#fff1d9" stroke="#d99a40"/>
+      <text x="539" y="211" font-size="16" fill="#84460b"><tspan font-weight="650">#6</tspan><tspan x="575" font-weight="650">tool：</tspan>4</text>
+    </g>
+    <g>
+      <rect x="526" y="232" width="394" height="38" rx="8" fill="#efe9ff" stroke="#9980dc"/>
+      <text x="539" y="257" font-size="16" fill="#56379a"><tspan font-weight="650">#7</tspan><tspan x="575" font-weight="650">assistant：</tspan>调用 add_one({})</text>
+    </g>
+    <g>
+      <rect x="526" y="278" width="394" height="38" rx="8" fill="#fff1d9" stroke="#d99a40"/>
+      <text x="539" y="303" font-size="16" fill="#84460b"><tspan font-weight="650">#8</tspan><tspan x="575" font-weight="650">tool：</tspan>5</text>
+    </g>
+  </g>
+</svg>

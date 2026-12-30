@@ -53,4 +53,5 @@ def inject_memory(context: list[dict], memory_text: str) -> list[dict]:
 
     system = dict(context[0])
     system["content"] = f"{system.get('content', '')}\n\n{memory_text}".strip()
+    print(f"已注入{memory_text}")
     return [system, *context[1:]]

@@ -39,8 +39,8 @@ class HarnessTest(unittest.TestCase):
         requests = [e for e in events if e["kind"] == "request"]
         self.assertEqual(sent, [e["context"] for e in requests])
         self.assertEqual([len(m) for m in sent], [2, 5, 2, 4, 7, 7, 7])
-        self.assertIn("回答风格", sent[1][1]["content"])
-        self.assertNotIn("回答风格", str(sent[2]))
+        self.assertIn("answer_style", sent[1][1]["content"])
+        self.assertNotIn("answer_style", str(sent[2]))
         self.assertNotIn("'id': 'sub'", str(history))
         self.assertEqual(len(requests[0]["history"]), 2)
         self.assertIn("[x]", sent[-1][1]["content"])
@@ -82,7 +82,7 @@ class HarnessTest(unittest.TestCase):
             events = []
             run("偏好？", lambda messages, tools: {"role": "assistant", "content": "简洁"},
                 memory_path=path, emit=events.append)
-            self.assertIn("回答风格", events[1]["context"][1]["content"])
+            self.assertIn("answer_style", events[1]["context"][1]["content"])
 
     def test_html_roundtrip(self):
         with TemporaryDirectory() as tmp:

@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from ..config import PROJECT_ROOT
 from .client import call_model
 from .context import build_context, inject_memory
 from .memory import MemoryStore
@@ -10,8 +11,7 @@ from .tools import TOOL_SCHEMAS
 
 SYSTEM_PROMPT = (
     "你是一个有长期记忆的助手。请直接回答用户的问题。"
-    "如果用户告诉你名字、偏好等值得长期记住的信息，请调用 remember 工具保存。"
-    "系统会自动把长期记忆注入到提示中。"
+    "用户提供姓名或回答风格时，分别用 user_name 或 answer_style 调用 remember 保存。"
 )
 
 
@@ -37,7 +37,7 @@ def execute_tool(name: str, memory: MemoryStore, arguments: dict) -> str:
         raise ValueError("remember 需要字符串类型的 key 和 value")
 
     memory.remember(key, value)
-    return f"已记住：{key.strip()}={value.strip()}"
+    return f"已记住：{key}={value.strip()}"
 
 
 def run(
@@ -109,26 +109,25 @@ def print_history(messages: list[dict]) -> None:
 
 
 if __name__ == "__main__":
-    import tempfile
+    memory_path = PROJECT_ROOT / "memory.json"
 
-    with tempfile.TemporaryDirectory() as tmp:
-        memory_path = Path(tmp) / "memory.json"
+    print("第一次对话：写入长期记忆")
+    answer, first_history = run(
+        "请记住：我叫小明，回答尽量简短。",
+        memory_path=memory_path,
+    )
+    print(f"回答：{answer}")
+    print("\n完整消息历史：")
+    print_history(first_history)
 
-        print("第一次对话：写入长期记忆")
-        answer, _ = run(
-            "请记住：我叫小明，回答尽量简短。",
-            memory_path=memory_path,
-        )
-        print(f"回答：{answer}")
+    print("\n第二次对话：从长期记忆读取")
+    answer, history = run(
+        "我的名字和回答偏好是什么？",
+        memory_path=memory_path,
+    )
+    print(f"回答：{answer}")
 
-        print("\n第二次对话：从长期记忆读取")
-        answer, history = run(
-            "我的名字和回答偏好是什么？",
-            memory_path=memory_path,
-        )
-        print(f"回答：{answer}")
-
-        print("\n当前长期记忆：")
-        print(MemoryStore(memory_path).render())
-        print("\n完整消息历史：")
-        print_history(history)
+    print("\n当前长期记忆：")
+    print(MemoryStore(memory_path).render())
+    print("\n完整消息历史：")
+    print_history(history)
