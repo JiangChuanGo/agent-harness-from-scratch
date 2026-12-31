@@ -26,14 +26,11 @@ class PermissionManager:
         self.events: list[dict] = []
 
     def resolve_path(self, raw_path: str) -> Path:
-        """把相对路径解析到工作区内；绝对路径和越界路径一律拒绝。"""
+        """接受相对路径和绝对路径，拒绝解析后越出工作区的路径。"""
         if not isinstance(raw_path, str) or not raw_path.strip():
             raise PermissionDenied("路径不能为空")
 
         candidate = Path(raw_path)
-        if candidate.is_absolute():
-            raise PermissionDenied(f"不允许使用绝对路径：{raw_path}")
-
         resolved = (self.workspace / candidate).resolve()
         try:
             resolved.relative_to(self.workspace)

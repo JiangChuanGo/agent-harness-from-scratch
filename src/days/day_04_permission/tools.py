@@ -48,7 +48,7 @@ TOOL_SCHEMAS = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "path": {"type": "string", "description": "相对于工作区的文件路径。"}
+                    "path": {"type": "string", "description": "工作区内的文件路径，支持相对路径和绝对路径。"}
                 },
                 "required": ["path"],
             },
@@ -62,7 +62,7 @@ TOOL_SCHEMAS = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "path": {"type": "string", "description": "相对于工作区的文件路径。"},
+                    "path": {"type": "string", "description": "工作区内的文件路径，支持相对路径和绝对路径。"},
                     "content": {"type": "string", "description": "要写入的文本内容。"},
                 },
                 "required": ["path", "content"],
@@ -77,7 +77,7 @@ TOOL_SCHEMAS = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "path": {"type": "string", "description": "相对于工作区的文件路径。"}
+                    "path": {"type": "string", "description": "工作区内的文件路径，支持相对路径和绝对路径。"}
                 },
                 "required": ["path"],
             },

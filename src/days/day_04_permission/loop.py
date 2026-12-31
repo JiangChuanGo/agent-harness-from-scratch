@@ -1,5 +1,6 @@
 """第 4 日：在执行工具前做权限检查。"""
 
+import argparse
 import json
 from collections.abc import Callable
 from pathlib import Path
@@ -122,32 +123,44 @@ def print_history(messages: list[dict]) -> None:
             print(f"{role}: {message.get('content')}")
 
 
+def approver(tool_name: str, arguments: dict) -> bool:
+    print(f"[审批请求] {tool_name} {arguments}")
+    try:
+        answer = input("是否允许执行？[yes/no，默认 no] ")
+    except EOFError:
+        return False
+    return answer.strip().lower() == "yes"
+
+
 if __name__ == "__main__":
-    import tempfile
+    parser = argparse.ArgumentParser(description="演示工作区文件操作与权限审批")
+    parser.add_argument(
+        "-d", "--workspace", type=Path, default=Path.cwd(), help="工作区目录，默认为当前目录"
+    )
+    args = parser.parse_args()
+    workspace = args.workspace.expanduser().resolve()
+    if workspace.exists() and not workspace.is_dir():
+        parser.error(f"工作区路径不是目录：{workspace}")
+    print(f"工作区：{workspace}")
 
-    with tempfile.TemporaryDirectory() as tmp:
-        workspace = Path(tmp)
+    print("第一次对话：创建并读取文件")
+    answer, first_history = run(
+        "请在 workspace 里创建 notes.txt，内容为 hello，然后读取它。",
+        workspace,
+        approver=approver,
+    )
+    print(f"回答：{answer}")
+    print("工作区文件：", sorted(path.name for path in workspace.iterdir()))
+    print("\n完整消息历史：")
+    print_history(first_history)
 
-        def approver(tool_name: str, arguments: dict) -> bool:
-            print(f"[审批请求] {tool_name} {arguments}")
-            return tool_name != "delete_file"
-
-        print("第一次对话：创建并读取文件")
-        answer, _ = run(
-            "请在 workspace 里创建 notes.txt，内容为 hello，然后读取它。",
-            workspace,
-            approver=approver,
-        )
-        print(f"回答：{answer}")
-        print("工作区文件：", sorted(path.name for path in workspace.iterdir()))
-
-        print("\n第二次对话：尝试删除文件")
-        answer, history = run(
-            "请删除 notes.txt。",
-            workspace,
-            approver=approver,
-        )
-        print(f"回答：{answer}")
-        print("工作区文件：", sorted(path.name for path in workspace.iterdir()))
-        print("\n完整消息历史：")
-        print_history(history)
+    print("\n第二次对话：尝试删除文件")
+    answer, history = run(
+        "请删除 notes.txt。",
+        workspace,
+        approver=approver,
+    )
+    print(f"回答：{answer}")
+    print("工作区文件：", sorted(path.name for path in workspace.iterdir()))
+    print("\n完整消息历史：")
+    print_history(history)

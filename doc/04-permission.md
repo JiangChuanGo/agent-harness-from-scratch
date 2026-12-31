@@ -1,130 +1,222 @@
-# 第 4 天：用 Permission 控制 Agent 的执行权限
+# 第 4 天：Permission 权限控制
 
-第 3 日把偏好留给下一次对话。这一日让自然语言任务作用于工作区。运行示例前先预测：同一位用户先要求创建并读取 notes.txt，再要求删除它，哪一步需要审批，哪一步会被示例策略拒绝？
+前文中，Harness 提供了 `remember` 工具，用于保存用户姓名和回答偏好。记忆文件的位置、存储格式和允许写入的信息类型均由 Harness 预先定义，LLM 对文件系统的操作能力受到严格限制。
 
-模型可以决定“想调用哪个工具”，但**是否真的执行**必须由 harness 决定。本日给工具调用加上执行前的权限控制：
+我们可以进一步为 LLM 提供 `read_file`、`write_file` 等通用文件操作工具，使其能够自行组织和管理长期记忆，也能够完成文档编辑、代码编写等更复杂的任务。
 
-- 文件工具被限制在指定工作区内，禁止绝对路径和 `..` 越界；
-- 读操作自动允许，写/删除操作必须经过审批回调；
-- 没有审批回调时，写/删除默认拒绝；
-- 被拒绝的调用不会让循环崩溃，而是把 `错误：...` 作为工具结果回传给模型；
-- 每次权限决策都记录到 `events`，便于审计。
+随着工具能力的扩展，LLM 错误决策所造成的影响也随之增大。例如，覆盖已有文件可能导致数据丢失，读取敏感文件可能造成隐私泄露。Harness 需要在执行工具调用之前检查操作权限，必要时由用户确认是否执行。这种将人工决策引入自动化执行流程的机制称为 Human-in-the-Loop（HITL）。
 
-本日完整示例在 [`src/days/day_04_permission/`](../src/days/day_04_permission/)。
+本例中，用户先要求创建 `notes.txt`，写入 `hello` 并读取文件内容，随后在另一段对话中要求删除该文件。
 
-## 1. 配置模型
+我们为 Harness 引入两项基本权限检查：
 
-沿用第 1 日在项目根目录 `config.json` 中配置的模型。在项目根目录运行：
+- 操作权限：当前权限策略是否允许执行该工具；
+- 资源范围：操作对象是否位于指定的工作区内。
 
-```bash
-python3 -m src.days.day_04_permission.loop
-```
+## 工具的执行权限
 
-演示使用临时工作区，审批回调允许 `write_file`、拒绝 `delete_file`。输出类似（模型具体调用可能不同）：
+LLM 只能调用 Harness 提供的工具，前面的章节实现了 `add_one`、`add_two`、`remember` 等工具，仅用于演示。它们已经完成了历史使命，现在我们正式规划 harness 的工具清单，以便 LLM 可以查看文件清单、增删文件、读写文件。
 
-```text
-第一次对话：创建并读取文件
-[审批请求] write_file {'path': 'notes.txt', 'content': 'hello'}
-第 1 轮：上下文 2/2 条 → write_file({"path": "notes.txt", "content": "hello"})
-  -> 已写入 notes.txt（5 字符）
-第 2 轮：上下文 4/4 条 → read_file({"path": "notes.txt"})
-  -> hello
-第 3 轮：上下文 6/6 条 → 最终回复：已创建并读取 notes.txt。
-回答：已创建并读取 notes.txt。
-工作区文件： ['notes.txt']
 
-第二次对话：尝试删除文件
-[审批请求] delete_file {'path': 'notes.txt'}
-第 1 轮：上下文 2/2 条 → delete_file({"path": "notes.txt"})
-  -> 错误：权限不足：delete_file({'path': 'notes.txt'})
-第 2 轮：上下文 4/4 条 → 最终回复：删除被拒绝，notes.txt 仍然保留。
-回答：删除被拒绝，notes.txt 仍然保留。
-工作区文件： ['notes.txt']
-```
+工具定义和执行权限分别由 [tools.py](../src/days/day_04_permission/tools.py) 和 [permissions.py](../src/days/day_04_permission/permissions.py) 管理。
 
-## 2. `permissions.py`：路径沙箱与审批策略
+| 工具 | 对文件系统的影响 | 审批要求 |
+| --- | --- | --- |
+| `list_files()` | 列出工作区根目录下的文件名 | 自动放行 |
+| `read_file(path)` | 读取文本文件 | 自动放行 |
+| `write_file(path, content)` | 创建或覆盖文本文件，必要时创建父目录 | 需要批准 |
+| `delete_file(path)` | 删除文件 | 需要批准 |
 
-### 工具分级
+目前 harness 所有读操作都是安全的，可以默认允许，不会造成任何破坏；写文件、删文件(实质上还是写操作，写的是文件系统元信息) 会永久改变文件，必须通过审批。
+
+实际上，harness 读写文件时，通常还会指定读写文件的位置，从第几行开始，读写多少，现在我们简化实现，始终读写整个文件。
+
+这里从两个维度对工具进行分类：
+
+- 操作权限：区分默认允许的读操作和需要审批的写操作；
+- 路径校验：区分是否需要检查工具参数中指定的文件路径。
+
+使用 Python 的三个集合（`set`）分别记录这些工具。
 
 ```python
+# 默认授权
 READ_TOOLS = {"list_files", "read_file"}
+# 必须审批
 WRITE_TOOLS = {"write_file", "delete_file"}
+# 操作对象必须检查文件位于工作区内
 PATH_TOOLS = {"read_file", "write_file", "delete_file"}
 ```
 
-- 读工具：自动允许；
-- 写工具：调用 `approver(tool_name, arguments)`，返回 `True` 才允许；
-- 没有提供 `approver`：写工具默认拒绝；
-- 不在任何列表里的工具：默认拒绝。
+## 审批机制
 
-### 路径沙箱
+`run()` 接受一个可选的审批回调 `approver`。每当需要授权时，harness 将工具名和参数传入 `approver`：
 
-`resolve_path(raw_path)` 只接受工作区内的相对路径：
+```python
+decision = "deny"
+if tool_name in READ_TOOLS:
+    decision = "allow"
+elif tool_name in WRITE_TOOLS:
+    if self.approver is not None and self.approver(tool_name, arguments):
+        decision = "allow"
+```
 
-1. 空路径拒绝；
-2. 绝对路径拒绝；
-3. 把 `workspace / raw_path` 解析成真实路径后，用 `relative_to(workspace)` 检查是否仍在工作区内；
-4. 任何 `..` 越界都会抛出 `PermissionDenied`。
+如果工具调用属于 `WRITE_TOOLS` 清单，那么必须由 `approver` 授权才能执行。
 
-### 授权入口
+示例采用简单的交互式审批：
 
-`authorize(tool_name, arguments)`：
+```python
+def approver(tool_name: str, arguments: dict) -> bool:
+    print(f"[审批请求] {tool_name} {arguments}")
+    try:
+        answer = input("是否允许执行？[yes/no，默认 no] ")
+    except EOFError:
+        return False
+    return answer.strip().lower() == "yes"
+```
 
-1. 根据工具类别和 `approver` 得出 `allow` 或 `deny`；
-2. 如果允许且是文件工具，调用 `resolve_path()` 校验路径并返回解析后的 `Path`；
-3. 把决策写入 `self.events`；
-4. 拒绝时抛出 `PermissionDenied`，消息包含工具名和参数。
+审批只对当前调用有效。第一次对话中批准了对 `notes.txt` 的写入，第二次对话中删除同一文件时仍要单独审批。
 
-## 3. `tools.py`：工作区文件工具
+![工具调用按读写类别审批，带路径的工具还须通过工作区校验](images/permission-flow.svg)
 
-提供四个工具：
+## 工作区与路径校验
 
-- `list_files()`：列出工作区根目录下的文件名；
-- `read_file(path)`：读取工作区内的文本文件；
-- `write_file(path, content)`：创建或覆盖文件，必要时创建子目录；
-- `delete_file(path)`：删除文件。
+Harness 仅控制允许调用的工具是不够的，还得保证操作对目标文件是安全的。
 
-工具函数本身只接收已经解析好的 `Path`，路径合法性由 `PermissionManager` 负责，避免每个工具各自写一套检查。
+工具审批通过后，Harness 还需要确定文件操作实际指向的位置合法。假设工作区为 `/work/demo`，下面几个路径会产生不同的结果：
 
-## 4. `loop.py`：执行前检查权限
+| 模型提供的路径 | 校验结果 |
+| --- | --- |
+| `notes.txt` | 批准，指向 `/work/demo/notes.txt` |
+| `/work/demo/drafts/../notes.txt` | 通过，解析后仍在工作区内 |
+| `../notes.txt` | 拒绝，解析后指向工作区外的 `/work/notes.txt` |
 
-工具调用处理流程：
 
-1. 解析 `tool_call.function.arguments`；
-2. 调用 `permission.authorize(name, arguments)`；
-3. 授权通过后，用返回的解析路径执行工具；
-4. 捕获 `PermissionDenied`、`ValueError`、`OSError`，把 `错误：{exc}` 作为工具结果回传；
-5. 继续下一轮，让模型向用户解释为什么没有执行。
+![工作区边界示意：两种路径指向工作区内的 notes.txt，父目录中的同名文件越界](images/workspace-boundary.svg)
 
-这样模型即使提出危险操作，也无法绕过 harness 的策略；同时拒绝信息会进入消息历史，模型能据此调整回答。
+现在我们执行最严格的约束，仅允许修改工作区内的文件。
 
-## 5. Agent 与 LLM 的交互时序
+## 在 Agent Loop 中执行权限检查
 
-把本日放回完整流程中，Agent（harness）与 LLM 的交互可以概括为下面的时序：
+模型的一条 `assistant` 消息可以包含多个工具调用。[loop.py](../src/days/day_04_permission/loop.py) 逐个解析调用参数，并在 `execute_tool()` 的入口执行授权检查。以下节选展示读取和删除两个分支：
+
+```python
+resolved = permission.authorize(name, arguments)
+
+if name == "read_file" and resolved is not None:
+    return read_file(resolved)
+if name == "delete_file" and resolved is not None:
+    return delete_file(resolved)
+```
+
+第二次对话中，模型请求删除 `notes.txt`。审批回调返回 `False`，`authorize()` 记录拒绝决定并抛出 `PermissionDenied`。执行流程在调用 `delete_file()` 之前就已中断。
 
 ```mermaid
 sequenceDiagram
-    autonumber
-    participant U as 用户
-    participant A as Agent / Harness
     participant L as LLM
-    participant T as 工具
-
-    U->>A: 提交目标 target
-    A->>A: 初始化 messages（system + user）
-    loop 每一轮，直到 done 或达到 max_steps
-        A->>L: 发送消息历史 messages
-        L-->>A: 返回下一步动作（工具调用或 done）
-        A->>A: 解析动作并追加 assistant 消息
-        alt 动作是 done
-            A-->>U: 返回最终结果和消息历史
-        else 动作是调用工具
-            A->>T: 按名字和参数执行工具
-            T-->>A: 返回工具结果
-            A->>A: 追加工具观察消息
-        end
+    participant H as Harness
+    participant P as PermissionManager
+    participant A as 审批回调
+    participant F as 文件工具
+    L->>H: 返回工具调用
+    H->>P: authorize(name, arguments)
+    opt 写入或删除，且已配置回调
+        P->>A: 提交工具名和参数
+        A-->>P: 批准或拒绝
     end
-    Note over A,L: 第 1 日：循环、消息与原生 Tool Calling<br/>第 2 日：按预算裁剪上下文<br/>第 3 日：长期记忆与记忆注入<br/>第 4 日：执行权限控制<br/>第 5 日：计划与任务跟踪<br/>第 6 日：子 Agent 任务委派<br/>第 7-8 日：组合 Harness 与交互回放<br/>第 9-14 日：流式、压缩、恢复、技能、MCP 与评测
+    opt 操作获准且带有路径参数
+        P->>P: 校验目标路径是否在工作区内
+    end
+    alt 授权通过
+        P-->>H: 返回已校验的路径或 None
+        H->>F: 执行工具
+        F-->>H: 返回执行结果
+    else 操作被拒绝或路径无效
+        P-->>H: 抛出 PermissionDenied
+    end
+    H->>H: 将结果或错误写入对应的 tool 消息
+    H->>L: 本轮所有调用处理完毕后，发送下一轮上下文
 ```
 
-> 本日对应图中的第 4 日版本：在 `A->>T` 之前增加权限检查；写工具需要审批回调允许，文件路径必须位于工作区内，拒绝结果作为工具观察消息返回给模型。
+循环捕获异常后，把拒绝原因作为这次调用的结果写入历史。下面的代码保留了调用与结果的对应关系：
+
+```python
+try:
+    arguments = parse_arguments(raw_arguments)
+    observation = execute_tool(name, permission.workspace, permission, arguments)
+except (PermissionDenied, ValueError, OSError) as exc:
+    observation = f"错误：{exc}"
+
+messages.append({
+    "role": "tool",
+    "tool_call_id": tool_call["id"],
+    "content": observation,
+})
+```
+
+即使删除被拒绝，harness 也会按照协议约定，在 history 中插入对应的 `tool` 消息记录失败报错。循环会继续处理同一轮的其他调用。LLM 在下一轮的 context 中会看到前面的报错信息。我们在 `system` 消息中指示 LLM 遇到错误时 “请如实告诉用户，不要反复尝试”，引导模型直接报错即可。
+
+## 完整示例
+
+示例通过 `-d` 参数指定工作区目录，省略时默认为程序启动时的当前目录。建议为本例指定独立的工作区，避免测试过程中误操作项目文件。
+
+在项目根目录运行：
+
+```bash
+$ python3 -m src.days.day_04_permission.loop -d workspace/
+工作区：/Users/alven/Documents/codes/ezHarness/workspace
+第一次对话：创建并读取文件
+第 1 轮：上下文 2/2 条 → write_file({"path": "notes.txt", "content": "hello"})
+[审批请求] write_file {'path': 'notes.txt', 'content': 'hello'}
+是否允许执行？[yes/no，默认 no] yes
+  -> 已写入 notes.txt（5 字符）
+第 2 轮：上下文 4/4 条 → read_file({"path": "notes.txt"})
+  -> hello
+第 3 轮：上下文 6/6 条 → 最终回复：已完成：在 workspace 中创建了 `notes.txt`，内容为 `hello`，并成功读取确认。
+回答：已完成：在 workspace 中创建了 `notes.txt`，内容为 `hello`，并成功读取确认。
+工作区文件： ['draft', 'notes.txt']
+
+完整消息历史：
+system: 你是一个操作工作区文件的助手。可用工具：list_files、read_file、write_file、delete_file。如果工具返回权限不足或路径错误，请如实告诉用户，不要反复尝试。
+user: 请在 workspace 里创建 notes.txt，内容为 hello，然后读取它。
+assistant: tool_calls=[write_file({"path": "notes.txt", "content": "hello"})]
+tool (call_00_yOHgLUYO65xRry6VuAhJ3586): 已写入 notes.txt（5 字符）
+assistant: tool_calls=[read_file({"path": "notes.txt"})]
+tool (call_00_y1USu93P93TvjxeySGrO8869): hello
+assistant: 已完成：在 workspace 中创建了 `notes.txt`，内容为 `hello`，并成功读取确认。
+
+第二次对话：尝试删除文件
+第 1 轮：上下文 2/2 条 → delete_file({"path": "notes.txt"})
+[审批请求] delete_file {'path': 'notes.txt'}
+是否允许执行？[yes/no，默认 no] no
+  -> 错误：权限不足：delete_file({'path': 'notes.txt'})
+第 2 轮：上下文 4/4 条 → 最终回复：删除失败：工具返回“权限不足”，我无法删除 notes.txt。
+
+我没有反复重试。建议你确认一下该文件的权限设置，或由有权限的人来执行删除。
+回答：删除失败：工具返回“权限不足”，我无法删除 notes.txt。
+
+我没有反复重试。建议你确认一下该文件的权限设置，或由有权限的人来执行删除。
+工作区文件： ['draft', 'notes.txt']
+
+完整消息历史：
+system: 你是一个操作工作区文件的助手。可用工具：list_files、read_file、write_file、delete_file。如果工具返回权限不足或路径错误，请如实告诉用户，不要反复尝试。
+user: 请删除 notes.txt。
+assistant: tool_calls=[delete_file({"path": "notes.txt"})]
+tool (call_00_DPVcv9Ai1rZjM8Ab9zlr9257): 错误：权限不足：delete_file({'path': 'notes.txt'})
+assistant: 删除失败：工具返回“权限不足”，我无法删除 notes.txt。
+
+我没有反复重试。建议你确认一下该文件的权限设置，或由有权限的人来执行删除。
+```
+
+本示例的权限控制很粗糙，实际的权限控制复杂度更高。以 `shell` 工具为例，它允许 LLM 调用本机 shell 指令，面对功能繁杂的 shell 命令，harness 需要对 `shell` 可调用的指令做更精细的约束。
+
+如果你愿意，在此基础上继续扩展，完全可以实现更精细的控制。
+
+## 番外：多层次权限控制
+
+Harness 的权限控制是 AI 安全的核心课题，harness 总是对 LLM 保持 “不信任” 态度。
+
+前面实现的是最简单的 “工具分级” 策略，也就是将工具按风险程度分级，采用不同的授权强度拦截高危操作。Harness 充当确定性权限防火墙，对 LLM 返回的工具名称、参数，进行正则、语法分析，进行策略匹配。这是 harness 的第一道防线，可以初步拦截异常工具调用，高度依赖 harness 开发者对工具检查策略的制定逻辑。
+
+现代 harness 从操作系统层面实现进程沙盒机制，或者更进一步将整个 harness 部署在容器（比如熟知的 Docker）内，甚至为 harness 提供独立的 VM 环境。其目的在于从系统机制层面甚至硬件层面隔离 harness 执行时的数据损坏和隐私风险。
+
+其实 harness 的权限控制还有另一个侧面：面向用户的授权检查。与 web 服务类似，用户可能恶意或无意构造病态、异常、欺骗性的输入，例如提示词注入，诱导 harness 执行高危操作，窃取机密信息等。对于提供 harness as a service 的云服务厂商，需要投入的精力不亚于 web 安全的投入。

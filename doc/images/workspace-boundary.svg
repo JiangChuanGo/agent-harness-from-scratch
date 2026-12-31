@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="368" viewBox="0 0 860 368" role="img">
+  <title>相对路径和绝对路径解析后的工作区边界</title>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#62778c"/></marker>
+  </defs>
+  <rect width="860" height="368" rx="14" fill="white"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="#25384c">
+    <text x="188" y="37" font-size="19" font-weight="650" fill="#25384c">工具参数 path</text>
+    <text x="640" y="37" font-size="19" font-weight="650" fill="#25384c">文件系统</text>
+    <rect x="464" y="57" width="370" height="288" rx="11" fill="#f5f8fb" stroke="#c8d4df" stroke-width="1.4"/>
+    <text x="525" y="86" font-size="18" font-weight="650" fill="#25384c">/work/</text>
+    <rect x="511" y="164" width="301" height="159" rx="11" fill="#d6f5ea" stroke="#21977d" stroke-width="1.4"/>
+    <text x="656" y="195" font-size="18" font-weight="650" fill="#095e50">工作区  /work/demo/</text>
+    <path d="M491 94V186H511M491 126H546M537 203V287H560M537 231H560" fill="none" stroke="#90a4b4" stroke-width="1.8"/>
+    <rect x="546" y="104" width="238" height="44" rx="11" fill="#ffebec" stroke="#df8187" stroke-width="1.4"/>
+    <text x="665.0" y="132.0" font-size="18" font-weight="650" fill="#982e3b">notes.txt   ·   越界</text>
+    <rect x="560" y="210" width="224" height="42" rx="11" fill="#d6f5ea" stroke="#21977d" stroke-width="1.4"/>
+    <text x="672.0" y="237.0" font-size="18" font-weight="650" fill="#095e50">notes.txt   ·   通过</text>
+    <text x="607" y="293" font-size="16" font-weight="500" fill="#095e50">drafts/</text>
+    <rect x="18" y="103" width="341" height="46" rx="11" fill="#ffebec" stroke="#df8187" stroke-width="1.4"/>
+    <text x="188.5" y="132.0" font-size="18" font-weight="650" fill="#982e3b">../notes.txt</text>
+    <rect x="18" y="181" width="341" height="46" rx="11" fill="#e3f0ff" stroke="#6398dc" stroke-width="1.4"/>
+    <text x="188.5" y="210.0" font-size="18" font-weight="650" fill="#184982">notes.txt</text>
+    <rect x="18" y="260" width="341" height="46" rx="11" fill="#e3f0ff" stroke="#6398dc" stroke-width="1.4"/>
+    <text x="188.5" y="289.0" font-size="18" font-weight="650" fill="#184982">/work/demo/drafts/../notes.txt</text>
+    <path d="M359 126H460" fill="none" stroke="#62778c" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M359 204C414 204 431 225 507 225" fill="none" stroke="#62778c" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M359 283C425 283 432 239 507 239" fill="none" stroke="#62778c" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="407" y="114" font-size="15" font-weight="500" fill="#982e3b">拒绝</text>
+  </g>
+</svg>
